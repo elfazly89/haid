@@ -1,0 +1,50 @@
+{
+  "summary": "Backend testing for new feature `previous_haid_periods` completed successfully. 37/37 pytest cases passed (100%): 23 regression cases (no regression) + 14 new cases covering register with/without previous_haid_periods, PUT /auth/profile set & clear (preserve has_history), UserOut shape on /me & login response, /analyze stats (avg_haid_days, total_cycles) sourced from prev periods + log accumulation, next_haid_estimate from last_prev_start+28d (with past->null), and Mu'tadah vs Mubtada'ah classification (history -> mutadah with kebiasaan_haid_hari duration; no history -> mubtadaah with 1 day duration; both produce ISTIHADHOH lewat_15hari for the remainder).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "PUT /api/auth/profile",
+        "issue": "Current behavior: when previous_haid_periods is set to [] (empty list), has_history is preserved (stays True if previously True). This MATCHES the requested spec ('has_history boleh tetap true jika sebelumnya pernah diset (preserve)') but note that there is currently no way to reset has_history=False via API. Consider exposing it as a separate explicit field if reset is ever needed."
+      },
+      {
+        "endpoint": "POST /api/auth/register & PUT /api/auth/profile",
+        "issue": "No semantic validation that period.start <= period.end and that dates are valid YYYY-MM-DD (only Pydantic type check that values are str). Engine handles invalid date strings gracefully (skips bad entries via try/except in analyze_cycle), so this is not a crash risk—just silent data tolerance."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_muslimah_backend.py",
+    "/app/backend/tests/test_previous_haid_periods.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "No backend action needed. Feature working per spec; main agent may proceed with frontend integration for the new field on Sign-Up and Profile screens."
+  ],
+  "critical_code_review_comments": [
+    "user_to_out() correctly derives has_history = bool(stored_has_history) OR bool(prev_periods), guaranteeing UserOut.has_history is always coherent even for legacy users.",
+    "PUT /auth/profile preserves has_history when clearing periods using `bool(update[periods]) or current.get('has_history', False)` — matches requested behavior.",
+    "analyze_cycle() pre-computes prev_haid_durations and last_prev_start with try/except around fromisoformat — robust to bad date formats (won't crash on garbage strings).",
+    "Mu'tadah classification correctly uses kebiasaan_haid_hari when has_history=True (set by previous_haid_periods OR by prior cycles), while Mubtada'ah stays at 1-day. Branch verified by tests.",
+    "Minor: next_haid_estimate fallback uses last_prev_start + 28d (fixed 28-day cycle assumption). Could be improved by computing avg gap between prev periods, but current behavior matches spec."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_previous_haid_periods.py (new — 14 tests)"
+  ],
+  "success_rate": {
+    "backend": "100% (37/37, including 23 prior regression tests)",
+    "frontend": "not tested (per request: backend only)"
+  },
+  "seed_data_creation": "Each test creates a fresh user via /api/auth/register with email 'test_<uuid>@muslimah-test.com'. No shared seed; idempotent.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "External URL https://muslimah-cycle.preview.emergentagent.com/api. All 37 pytest cases under /app/backend/tests/ pass. New file test_previous_haid_periods.py covers the riwayat haid feature. Previous-period type observed: 'mutadah' when user has history (via prev_periods or accumulated logs), 'mubtadaah' otherwise. stats.total_cycles accumulates len(prev_haid_durations) + len(haid_durations from logs). next_haid_estimate fallback = last_prev_start + 28d (null if past).",
+  "rca_of_issue": "N/A — no bugs found."
+}
