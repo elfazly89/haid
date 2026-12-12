@@ -12,10 +12,14 @@ import uuid
 import bcrypt
 import jwt
 from pathlib import Path
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, model_validator
 from typing import List, Optional, Literal
 from datetime import datetime, date, timedelta, timezone
 from hijridate import Hijri, Gregorian
+
+from fiqh.constants import MAX_HAID_HARI
+from fiqh.engine import evaluate
+from fiqh.types import Episode, Profil, Status
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base, relationship
@@ -40,17 +44,10 @@ api_router = APIRouter(prefix="/api")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")
 
 # ============================================================
-# FIQH CONSTANTS (Madzhab Syafi'i)
+# FIQH CONSTANTS (Madzhab Syafi'i). Batas hukum lainnya ada di fiqh/constants.py.
 # ============================================================
 MIN_USIA_HAID_DAYS = 8 * 365 + 8 * 30 + 23  # ~8th 8m 23d masehi
-MIN_HAID_HOURS = 24
-MAX_HAID_DAYS = 15
-MIN_SUCI_DAYS = 15
-MAX_NIFAS_DAYS = 60
 DEFAULT_KEBIASAAN_HAID = 7  # hari (fallback)
-
-STRONG_COLORS = {"black", "dark_red"}  # darah kuat
-WEAK_COLORS = {"brown", "yellow", "spotting"}  # darah lemah
 
 
 # ============================================================
@@ -124,12 +121,33 @@ class PreviousHaidPeriod(BaseModel):
     end: str    # YYYY-MM-DD
 
 
+def _waktu(nilai: str) -> datetime:
+    try:
+        return parse_dt(nilai)
+    except (ValueError, TypeError, AttributeError):
+        raise ValueError(f"Waktu tidak terbaca: {nilai!r}")
+
+
+class RentangWaktu(BaseModel):
+    """Menolak waktu yang tidak terbaca dan end_time sebelum start_time."""
+
+    @model_validator(mode="after")
+    def _cek_rentang(self):
+        start = getattr(self, "start_time", None)
+        end = getattr(self, "end_time", None)
+        start_dt = _waktu(start) if start is not None else None
+        end_dt = _waktu(end) if end is not None else None
+        if start_dt and end_dt and end_dt < start_dt:
+            raise ValueError("end_time tidak boleh sebelum start_time")
+        return self
+
+
 class UserRegister(BaseModel):
     email: EmailStr
     password: str
     full_name: str
     birth_date: Optional[str] = None  # ISO date string (masehi)
-    kebiasaan_haid_hari: int = DEFAULT_KEBIASAAN_HAID
+    kebiasaan_haid_hari: int = Field(DEFAULT_KEBIASAAN_HAID, ge=1, le=MAX_HAID_HARI)
     previous_haid_periods: Optional[List[PreviousHaidPeriod]] = None
 
 
@@ -155,7 +173,7 @@ class TokenOut(BaseModel):
     user: UserOut
 
 
-class BloodLogCreate(BaseModel):
+class BloodLogCreate(RentangWaktu):
     start_time: str  # ISO datetime
     end_time: Optional[str] = None  # None = darah masih keluar
     color: Literal["black", "dark_red", "brown", "yellow", "spotting"]
@@ -163,7 +181,7 @@ class BloodLogCreate(BaseModel):
     note: Optional[str] = None
 
 
-class BloodLogUpdate(BaseModel):
+class BloodLogUpdate(RentangWaktu):  # start_time tersimpan dibandingkan di update_log
     end_time: Optional[str] = None
     color: Optional[Literal["black", "dark_red", "brown", "yellow", "spotting"]] = None
     note: Optional[str] = None
@@ -183,11 +201,11 @@ class BloodLog(BaseModel):
 class UserProfileUpdate(BaseModel):
     full_name: Optional[str] = None
     birth_date: Optional[str] = None
-    kebiasaan_haid_hari: Optional[int] = None
+    kebiasaan_haid_hari: Optional[int] = Field(None, ge=1, le=MAX_HAID_HARI)
     previous_haid_periods: Optional[List[PreviousHaidPeriod]] = None
 
 
-class SimulationLogItem(BaseModel):
+class SimulationLogItem(RentangWaktu):
     start_time: str
     end_time: Optional[str] = None
     color: Literal["black", "dark_red", "brown", "yellow", "spotting"] = "dark_red"
@@ -197,7 +215,7 @@ class SimulationLogItem(BaseModel):
 class SimulationRequest(BaseModel):
     logs: List[SimulationLogItem]
     has_history: bool = True
-    kebiasaan_haid_hari: int = DEFAULT_KEBIASAAN_HAID
+    kebiasaan_haid_hari: int = Field(DEFAULT_KEBIASAAN_HAID, ge=1, le=MAX_HAID_HARI)
     birth_date: Optional[str] = None
 
 
@@ -278,6 +296,28 @@ def to_iso(dt: datetime) -> str:
     return dt.isoformat()
 
 
+def log_ke_episode(log: dict) -> Episode:
+    return Episode(
+        id=log["id"],
+        start=parse_dt(log["start_time"]),
+        end=parse_dt(log["end_time"]) if log.get("end_time") else None,
+        color=log["color"],
+        event_type=log["event_type"],
+    )
+
+
+def user_ke_profil(user: dict) -> Profil:
+    try:
+        birth_date = date.fromisoformat(user["birth_date"]) if user.get("birth_date") else None
+    except ValueError:
+        birth_date = None
+    return Profil(
+        birth_date=birth_date,
+        adat_haid_hari=user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID),
+        pernah_haid=bool(user.get("has_history", False)),
+    )
+
+
 def is_eligible_haid(birth_date_str: Optional[str], at: datetime) -> bool:
     """Cek usia minimal haid (~8 tahun 8 bulan 23 hari masehi)."""
     if not birth_date_str:
@@ -335,54 +375,23 @@ def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) 
             "stats": {"avg_haid_days": round(avg, 1), "total_cycles": len(prev_haid_durations)},
         }
 
-    # Sort by start_time
-    sorted_logs = sorted(logs, key=lambda x: parse_dt(x["start_time"]))
-
-    # Group logs into "events" (siklus). Pemisah baru jika ada nifas event atau
-    # masa suci sejak akhir darah terakhir >= 15 hari.
-    events = []  # list of list of logs
-    current_group = []
-
-    for log in sorted_logs:
-        if log["event_type"] in ("melahirkan", "keguguran"):
-            # Nifas event memulai grup baru
-            if current_group:
-                events.append(current_group)
-            events.append([log])  # nifas sendiri 1 grup
-            current_group = []
-            continue
-
-        if not current_group:
-            current_group = [log]
-            continue
-
-        last = current_group[-1]
-        last_end = parse_dt(last["end_time"]) if last.get("end_time") else parse_dt(last["start_time"])
-        cur_start = parse_dt(log["start_time"])
-
-        # Jika gap >= 15 hari = siklus baru
-        gap = (cur_start - last_end).total_seconds() / 86400
-        if gap >= MIN_SUCI_DAYS:
-            events.append(current_group)
-            current_group = [log]
-        else:
-            current_group.append(log)
-
-    if current_group:
-        events.append(current_group)
-
-    # Classify each event
-    periods = []  # per-day visualization
-    haid_durations = []  # tracking statistik
-
-    for group in events:
-        first = group[0]
-        ev_type = first["event_type"]
-
-        if ev_type in ("melahirkan", "keguguran"):
-            classify_nifas(first, group, periods, now)
-        else:
-            classify_haid_cycle(group, user, periods, haid_durations, now)
+    hasil = evaluate([log_ke_episode(l) for l in logs], user_ke_profil(user), now)
+    periods = [
+        {
+            "start": to_iso(s.start),
+            "end": to_iso(s.end),
+            "classification": s.status.value,
+            "type": s.type,
+            "event_id": s.event_id,
+        }
+        for s in hasil.segmen
+    ]
+    # Statistik: haid yang sudah tetap (bukan yang masih berjalan)
+    haid_durations = [
+        (s.end - s.start).total_seconds() / 86400
+        for s in hasil.segmen
+        if s.status == Status.HAID and s.type != "haid_aktif"
+    ]
 
     # Determine current status from latest period
     current_status = "SUCI"
@@ -427,144 +436,6 @@ def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) 
             "total_cycles": len(all_durations),
         }
     }
-
-
-def classify_nifas(first_log: dict, group: list, periods: list, now: datetime):
-    start = parse_dt(first_log["start_time"])
-    end_input = parse_dt(first_log["end_time"]) if first_log.get("end_time") else now
-    max_nifas_end = start + timedelta(days=MAX_NIFAS_DAYS)
-    nifas_end = min(end_input, max_nifas_end)
-
-    periods.append({
-        "start": to_iso(start),
-        "end": to_iso(nifas_end),
-        "classification": "NIFAS",
-        "type": first_log["event_type"],
-        "event_id": first_log["id"],
-    })
-
-    if end_input > max_nifas_end:
-        periods.append({
-            "start": to_iso(max_nifas_end),
-            "end": to_iso(end_input),
-            "classification": "ISTIHADHOH",
-            "type": "nifas_lewat",
-            "event_id": first_log["id"],
-        })
-
-
-def classify_haid_cycle(group: list, user: dict, periods: list, haid_durations: list, now: datetime):
-    first_start = parse_dt(group[0]["start_time"])
-    window_end = first_start + timedelta(days=MAX_HAID_DAYS)
-
-    effective_end = first_start
-    total_bleeding_hours = 0.0
-    strong_intervals = []
-    weak_intervals = []
-
-    for log in group:
-        ls = parse_dt(log["start_time"])
-        le = parse_dt(log["end_time"]) if log.get("end_time") else now
-        if le > effective_end:
-            effective_end = le
-        hours = (le - ls).total_seconds() / 3600
-        total_bleeding_hours += max(0, hours)
-        if log["color"] in STRONG_COLORS:
-            strong_intervals.append((ls, le))
-        else:
-            weak_intervals.append((ls, le))
-
-    rentang = effective_end - first_start
-
-    if effective_end <= window_end:
-        last_log = group[-1]
-        still_bleeding = not last_log.get("end_time")
-
-        if still_bleeding:
-            periods.append({
-                "start": to_iso(first_start),
-                "end": to_iso(now),
-                "classification": "HAID",
-                "type": "haid_aktif",
-                "event_id": group[0]["id"],
-            })
-            return
-
-        if total_bleeding_hours < MIN_HAID_HOURS:
-            periods.append({
-                "start": to_iso(first_start),
-                "end": to_iso(effective_end),
-                "classification": "ISTIHADHOH",
-                "type": "kurang_24jam",
-                "event_id": group[0]["id"],
-            })
-        else:
-            periods.append({
-                "start": to_iso(first_start),
-                "end": to_iso(effective_end),
-                "classification": "HAID",
-                "type": "haid_selesai",
-                "event_id": group[0]["id"],
-            })
-            haid_durations.append(rentang.total_seconds() / 86400)
-        return
-
-    has_history = user.get("has_history", False) or len(haid_durations) > 0
-    has_color_diff = len(strong_intervals) > 0 and len(weak_intervals) > 0
-    kebiasaan = user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID)
-
-    if has_color_diff:
-        strong_start = min(i[0] for i in strong_intervals)
-        strong_end = max(i[1] for i in strong_intervals)
-        strong_dur_hours = (strong_end - strong_start).total_seconds() / 3600
-        strong_dur_days = strong_dur_hours / 24
-
-        if MIN_HAID_HOURS <= strong_dur_hours and strong_dur_days <= MAX_HAID_DAYS:
-            periods.append({
-                "start": to_iso(strong_start),
-                "end": to_iso(strong_end),
-                "classification": "HAID",
-                "type": "mumayyizah_haid",
-                "event_id": group[0]["id"],
-            })
-            haid_durations.append(strong_dur_days)
-            if first_start < strong_start:
-                periods.append({
-                    "start": to_iso(first_start),
-                    "end": to_iso(strong_start),
-                    "classification": "ISTIHADHOH",
-                    "type": "darah_lemah",
-                    "event_id": group[0]["id"],
-                })
-            if strong_end < effective_end:
-                periods.append({
-                    "start": to_iso(strong_end),
-                    "end": to_iso(effective_end),
-                    "classification": "ISTIHADHOH",
-                    "type": "darah_lemah",
-                    "event_id": group[0]["id"],
-                })
-            return
-
-    haid_days = kebiasaan if has_history else 1
-    haid_end = first_start + timedelta(days=haid_days)
-
-    periods.append({
-        "start": to_iso(first_start),
-        "end": to_iso(haid_end),
-        "classification": "HAID",
-        "type": "mutadah" if has_history else "mubtadaah",
-        "event_id": group[0]["id"],
-    })
-    haid_durations.append(haid_days)
-    if haid_end < effective_end:
-        periods.append({
-            "start": to_iso(haid_end),
-            "end": to_iso(effective_end),
-            "classification": "ISTIHADHOH",
-            "type": "lewat_15hari",
-            "event_id": group[0]["id"],
-        })
 
 
 def get_ibadah_instruksi(status_now: str, period_end: Optional[datetime], now: datetime):
@@ -719,6 +590,9 @@ async def update_log(log_id: str, data: BloodLogUpdate, current=Depends(get_curr
     if not log_obj:
         raise HTTPException(status_code=404, detail="Catatan tidak ditemukan")
         
+    if data.end_time is not None and parse_dt(data.end_time) < parse_dt(log_obj.start_time):
+        raise HTTPException(status_code=422, detail="end_time tidak boleh sebelum start_time")
+
     update_data = {k: v for k, v in data.dict().items() if v is not None}
     if update_data:
         await db.execute(update(BloodLogDB).where(BloodLogDB.id == log_id).values(**update_data))

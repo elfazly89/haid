@@ -36,8 +36,11 @@ def susun_siklus(episodes: list[Episode], now: datetime) -> list[Siklus]:
 
 
 def jam_keluar(s: Siklus) -> float:
-    """Total jam darah keluar; catatan terbuka dihitung sampai akhir siklus."""
-    return sum(((e.end or s.end) - e.start).total_seconds() for e in s.episodes) / 3600
+    """Total jam darah keluar; catatan terbuka dihitung sampai akhir siklus.
+
+    Catatan yang berakhir sebelum mulainya dihitung nol, bukan negatif.
+    """
+    return sum(max(0.0, ((e.end or s.end) - e.start).total_seconds()) for e in s.episodes) / 3600
 
 
 def _akhir(ep: Episode, now: datetime) -> datetime:
