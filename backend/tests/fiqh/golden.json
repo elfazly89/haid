@@ -1,0 +1,249 @@
+{
+  "kosong": {
+    "current_status": "SUCI",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "periods": [],
+    "stats": {
+      "avg_haid_days": 7,
+      "total_cycles": 0
+    }
+  },
+  "haid_6_hari": {
+    "current_status": "HAID",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-07T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 6.0,
+      "total_cycles": 1
+    }
+  },
+  "10_jam": {
+    "current_status": "ISTIHADHOH",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-01T16:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "kurang_24jam",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 7,
+      "total_cycles": 0
+    }
+  },
+  "masih_keluar_12_jam": {
+    "current_status": "HAID",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-01T18:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_aktif",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 7,
+      "total_cycles": 0
+    }
+  },
+  "dua_darah_berjeda_dalam_15_hari": {
+    "current_status": "HAID",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-12T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 11.0,
+      "total_cycles": 1
+    }
+  },
+  "19_hari_satu_warna_mubtadaah": {
+    "current_status": "ISTIHADHOH",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mubtadaah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-20T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
+    }
+  },
+  "19_hari_satu_warna_mutadah": {
+    "current_status": "ISTIHADHOH",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-08T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mutadah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-08T06:00:00+00:00",
+        "end": "2026-01-20T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 7.0,
+      "total_cycles": 1
+    }
+  },
+  "6_hari_merah_tua_lalu_14_hari_flek": {
+    "current_status": "ISTIHADHOH",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-07T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mumayyizah_haid",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-07T06:00:00+00:00",
+        "end": "2026-01-21T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "darah_lemah",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 6.0,
+      "total_cycles": 1
+    }
+  },
+  "melahirkan_10_hari": {
+    "current_status": "NIFAS",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-11T06:00:00+00:00",
+        "classification": "NIFAS",
+        "type": "melahirkan",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 7,
+      "total_cycles": 0
+    }
+  },
+  "nifas_70_hari": {
+    "current_status": "ISTIHADHOH",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-03-02T06:00:00+00:00",
+        "classification": "NIFAS",
+        "type": "melahirkan",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-03-02T06:00:00+00:00",
+        "end": "2026-03-12T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "nifas_lewat",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 7,
+      "total_cycles": 0
+    }
+  },
+  "dua_siklus_berjeda_20_hari": {
+    "current_status": "HAID",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-07T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-27T06:00:00+00:00",
+        "end": "2026-02-01T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_2"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 5.5,
+      "total_cycles": 2
+    }
+  }
+}
