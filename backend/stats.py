@@ -49,7 +49,7 @@ def _waktu(s: str) -> datetime:
     return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
 
 
-def ringkas_siklus(periods: list[dict], previous: list[dict]) -> dict:
+def ringkas_siklus(periods: list[dict], previous: list[dict], tz_offset_menit: int = 0) -> dict:
     """Riwayat dan rata-rata haid untuk layar Statistik. Bukan hukum fikih.
 
     `periods` = field `periods` dari analyze_cycle; `previous` = riwayat manual
@@ -81,9 +81,14 @@ def ringkas_siklus(periods: list[dict], previous: list[dict]) -> dict:
     entri.sort(key=lambda e: e["awal"])
 
     nifas = [_waktu(p["start"]) for p in periods if p["classification"] == "NIFAS"]
+    def tanggal(e):
+        # isian manual sudah berupa tanggal pengguna; log disimpan sebagai waktu UTC
+        geser = tz_offset_menit if e["source"] == "log" else 0
+        return (e["awal"] + timedelta(minutes=geser)).date()
+
     jarak, suci = [], []
     for ini, berikut in zip(entri, entri[1:]):
-        hari = (berikut["awal"].date() - ini["awal"].date()).days
+        hari = (tanggal(berikut) - tanggal(ini)).days
         if hari > JARAK_MAKS_HARI or any(ini["awal"] < n < berikut["awal"] for n in nifas):
             continue
         ini["cycle_days"] = hari

@@ -816,7 +816,7 @@ async def statistik(
 ):
     res = await db.execute(select(BloodLogDB).where(BloodLogDB.user_id == current["id"]).order_by(BloodLogDB.start_time.asc()))
     hasil = analyze_cycle([log_to_dict(l) for l in res.scalars().all()], current, tz_offset_menit=tz_offset_menit)
-    return ringkas_siklus(hasil["periods"], riwayat_cukup_usia(current))
+    return ringkas_siklus(hasil["periods"], riwayat_cukup_usia(current), tz_offset_menit)
 
 
 @api_router.post("/simulate")

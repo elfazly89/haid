@@ -99,3 +99,11 @@ def test_ringkas_segmen_bersambung_satu_haid():
 def test_ringkas_riwayat_rusak_diabaikan():
     s = ringkas_siklus([], [{"start": "x", "end": "2026-01-07"}, {"start": "2026-01-10", "end": "2026-01-05"}])
     assert s["cycle_count"] == 0
+
+
+def test_ringkas_jarak_siklus_memakai_tanggal_zona_pengguna():
+    # 1 Jan 06:00 WIB dan 29 Jan 08:00 WIB: 28 hari di WIB, 29 bila dihitung dengan tanggal UTC
+    s = ringkas_siklus([haid("2025-12-31T23:00:00+00:00", "2026-01-06T23:00:00+00:00"),
+                        haid("2026-01-29T01:00:00+00:00", "2026-02-04T01:00:00+00:00")], [],
+                       tz_offset_menit=420)
+    assert s["avg_cycle_days"] == 28.0
