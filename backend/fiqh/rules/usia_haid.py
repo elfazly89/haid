@@ -2,13 +2,14 @@
 
 Mughni al-Muhtaj 1/278: bila sebagian hari darah sebelum waktu yang mungkin dan sebagian di
 dalamnya, yang di dalamnya dijadikan haid bila syaratnya terpenuhi. Bukan aturan registry:
-engine memotong awal siklus dengan ini, lalu sisanya dinilai aturan registry.
+darah dibelah di batas sebelum dikelompokkan (timeline.py), lalu siklus sebelum batas
+dihukumi di sini.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from ..types import Profil, Segmen, Siklus, Status
 from ..usia import sebelum_usia_haid, tanggal_boleh_haid
-from . import MENUNGGU_USTADZAH, mughni, potong_siklus, segmen
+from . import MENUNGGU_USTADZAH, akhir_darah, mughni, segmen
 
 ID = "usia_haid"
 
@@ -23,17 +24,20 @@ class UsiaHaid:
         "sesudah batas dinilai tersendiri: haid bila memenuhi syarat haid." + MENUNGGU_USTADZAH
     )
 
-    def berlaku(self, s: Siklus, p: Profil) -> bool:
-        """Siklus haid yang mulai sebelum usia minimal; tanggal menurut zona pengguna."""
+    def batas(self, p: Profil) -> datetime | None:
+        """Pukul 00.00 waktu pengguna pada tanggal boleh haid; None bila tidak dibatasi."""
         tz = timezone(timedelta(minutes=p.tz_offset_menit))
-        return s.jenis == "haid" and sebelum_usia_haid(p.birth_date, s.start.astimezone(tz).date())
+        # date.min sebelum batas apa pun; False hanya bila kalendernya di luar rentang.
+        if p.birth_date is None or not sebelum_usia_haid(p.birth_date, date.min):
+            return None
+        return datetime.combine(tanggal_boleh_haid(p.birth_date), datetime.min.time(), tz)
 
-    def potong(self, s: Siklus, p: Profil) -> tuple[list[Segmen], Siklus | None]:
-        """Batasnya pukul 00.00 waktu pengguna pada tanggal boleh haid."""
-        tz = timezone(timedelta(minutes=p.tz_offset_menit))
-        batas = datetime.combine(tanggal_boleh_haid(p.birth_date), datetime.min.time(), tz)
-        akhir_sebelum, sisa = potong_siklus(s, batas)
-        return [segmen(s.start, akhir_sebelum, Status.ISTIHADHAH, "belum_usia", ID, s)], sisa
+    def berlaku(self, s: Siklus, p: Profil) -> bool:
+        batas = self.batas(p)
+        return s.jenis == "haid" and batas is not None and s.start < batas
+
+    def hitung(self, s: Siklus, p: Profil) -> list[Segmen]:
+        return [segmen(s.start, akhir_darah(s), Status.ISTIHADHAH, "belum_usia", ID, s)]
 
 
 ATURAN = UsiaHaid()

@@ -9,7 +9,7 @@ from .types import Episode, Siklus
 KELAHIRAN = ("melahirkan", "keguguran")
 
 
-def susun_siklus(episodes: list[Episode], now: datetime) -> list[Siklus]:
+def susun_siklus(episodes: list[Episode], now: datetime, batas: datetime | None = None) -> list[Siklus]:
     """Siklus baru bila suci >= 15 hari; kelahiran selalu membuka siklus nifas baru.
 
     Juga siklus baru bila darah sebelumnya berhenti dalam 15 hari sejak awalnya dan darah
@@ -19,10 +19,15 @@ def susun_siklus(episodes: list[Episode], now: datetime) -> list[Siklus]:
     Catatan haid sesudah kelahiran masuk siklus nifasnya bila mulai dalam 60 hari sejak
     kelahiran dan jedanya dari darah sebelumnya kurang dari 15 hari (Raudhah 1/178), atau
     bila bersambung dengan darah sebelumnya (darah yang sama lewat 60 hari).
+
+    `batas` (usia minimal haid): darah haid dibelah di sana sebelum dikelompokkan, sehingga
+    siklus sesudahnya dihitung dari darah pertamanya sendiri. Siklus nifas tidak dibelah.
     """
     grup: list[list[Episode]] = []
     batas_haid = timedelta(days=MAX_HAID_HARI)
-    for ep in _rapikan(episodes):
+    antrean = _rapikan(episodes)
+    while antrean:
+        ep = antrean.pop(0)
         lama = grup[-1] if grup else None
         akhir_lama = max(e.end or e.start for e in lama) if lama else None
         if lama is not None and lama[0].event_type in KELAHIRAN:
@@ -40,6 +45,7 @@ def susun_siklus(episodes: list[Episode], now: datetime) -> list[Siklus]:
             baru = (
                 lama is None
                 or ep.event_type in KELAHIRAN
+                or (batas is not None and lama[0].start < batas <= ep.start)
                 or ep.start - akhir_lama >= timedelta(days=MIN_SUCI_HARI)
                 or (
                     akhir_lama - lama[0].start <= batas_haid
@@ -47,6 +53,11 @@ def susun_siklus(episodes: list[Episode], now: datetime) -> list[Siklus]:
                     and ep.start > akhir_lama  # darah bersambung tetap satu siklus
                 )
             )
+        masuk_nifas = not baru and lama[0].event_type in KELAHIRAN
+        if (batas is not None and not masuk_nifas and ep.event_type not in KELAHIRAN
+                and ep.start < batas < _akhir(ep, now)):
+            insort_left(antrean, replace(ep, start=batas), key=lambda e: e.start)
+            ep = replace(ep, end=batas)
         if baru:
             grup.append([ep])
         else:

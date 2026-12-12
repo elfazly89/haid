@@ -38,16 +38,14 @@ def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
     if profil.riwayat:
         profil = replace(profil, pernah_haid=True)
     suci_sampai: datetime | None = None  # akhir haid terakhir + 15 hari
-    siklus = susun_siklus(episodes, now)
+    siklus = susun_siklus(episodes, now, usia_haid.ATURAN.batas(profil))
     for i, s in enumerate(siklus):
         if s.masih_keluar and i < len(siklus) - 1 and "catatan_tidak_ditutup" not in data_kurang:
             data_kurang.append("catatan_tidak_ditutup")
         if usia_haid.ATURAN.berlaku(s, profil):
-            potongan, s = usia_haid.ATURAN.potong(s, profil)
-            segmen += potongan
+            segmen += usia_haid.ATURAN.hitung(s, profil)
             catat(usia_haid.ATURAN)
-            if s is None:
-                continue
+            continue
         if s.jenis == "haid" and suci_sampai is not None and s.start < suci_sampai:
             potongan, s = sisa_suci.ATURAN.potong(s, suci_sampai)
             segmen += potongan

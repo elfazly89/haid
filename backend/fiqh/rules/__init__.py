@@ -1,5 +1,4 @@
 """Satu aturan per berkas. Bantuan bersama ada di sini."""
-from dataclasses import replace
 from datetime import datetime, timedelta
 
 from ..adat import Adat, haid_tiap_daur
@@ -21,19 +20,6 @@ def segmen(start: datetime, end: datetime, status: Status, type: str, rule_id: s
 
 def akhir_darah(s: Siklus) -> datetime:
     return max(s.start, s.end)
-
-
-def potong_siklus(s: Siklus, batas: datetime) -> tuple[datetime, Siklus | None]:
-    """Belah siklus di `batas` (s.start < batas): (akhir darah sebelum batas, siklus baru yang
-    mulai pada darah pertama sesudahnya, atau None bila habis)."""
-    akhir = akhir_darah(s)
-    akhir_sebelum = max(min(e.end or akhir, batas) for e in s.episodes if e.start < batas)
-    sisa = tuple(
-        replace(e, start=max(e.start, batas)) for e in s.episodes if (e.end or akhir) > batas
-    )
-    if not sisa or akhir <= batas:
-        return akhir_sebelum, None
-    return akhir_sebelum, replace(s, episodes=sisa, start=min(e.start for e in sisa))
 
 
 def lewat_15_hari(s: Siklus) -> bool:

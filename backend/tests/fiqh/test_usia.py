@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -113,6 +114,61 @@ def test_isian_manual_melintasi_batas_dipotong():
     haid = [p for p in analyze_cycle([log], user, now=SEKARANG)["periods"] if p["classification"] == "HAID"]
     assert haid[0]["type"] == "mutadah"
     assert datetime.fromisoformat(haid[0]["end"]) - datetime.fromisoformat(haid[0]["start"]) == timedelta(days=5)
+
+
+@pytest.mark.parametrize("darah_hari", [  # hari ke-0 = tanggal boleh, [awal, akhir)
+    [(-10, -9), (1, 3), (8, 10)],
+    [(-10, 3), (8, 10)],
+    [(-12, 2), (5, 9)],
+])
+def test_pengelompokan_siklus_dihitung_dari_batas(darah_hari):
+    eps = [Episode(str(a), waktu(BOLEH, 24 * a), waktu(BOLEH, 24 * b), "dark_red", "haid") for a, b in darah_hari]
+    h = evaluate(eps, Profil(birth_date=LAHIR), SEKARANG)
+    sesudah = [s for s in h.segmen if s.start >= waktu(BOLEH)]
+    assert {(s.status, s.type) for s in sesudah} == {(Status.HAID, "haid_selesai")}
+    assert sesudah[-1].end == waktu(BOLEH, 24 * darah_hari[-1][1])
+
+
+@pytest.mark.parametrize("lama, baru, percaya", [
+    ([-20], [], False),  # hanya isian di bawah usia, lalu dikosongkan
+    ([-20], [-30], False),
+    ([10], [], True),
+    ([], [], True),  # has_history dari sumber lain tetap
+    ([], [10], True),
+])
+def test_ubah_profil_tidak_mewarisi_has_history_di_bawah_usia(lama, baru, percaya):
+    def isian(daftar):
+        return [{"start": (BOLEH + timedelta(n)).isoformat(), "end": (BOLEH + timedelta(n + 5)).isoformat()}
+                for n in daftar]
+
+    user = {"id": "u", "email": "a@b.co", "full_name": "A", "birth_date": LAHIR.isoformat(),
+            "has_history": True, "previous_haid_periods": isian(lama)}
+    disimpan = {}
+
+    class Db:
+        async def execute(self, stmt):
+            disimpan.update(stmt.compile().params if stmt.is_dml else {})
+
+            class Hasil:
+                def scalars(self):
+                    return self
+
+                def first(self):
+                    return SimpleNamespace(**{**user, "kebiasaan_haid_hari": 7, "created_at": "x", "hashed_password": "x"})
+
+            return Hasil()
+
+        async def commit(self):
+            pass
+
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_db] = lambda: Db()
+    try:
+        r = TestClient(app).put("/api/auth/profile", json={"previous_haid_periods": isian(baru)})
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 200, r.text
+    assert disimpan["has_history"] is percaya
 
 
 def test_tepat_di_tanggal_boleh_haid_biasa():

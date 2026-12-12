@@ -354,11 +354,7 @@ def user_ke_profil(user: dict, tz_offset_menit: int = 0) -> Profil:
         birth_date=birth_date,
         adat_haid_hari=user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID),
         riwayat=tuple(riwayat),
-        # has_history dari isian manual yang seluruhnya sebelum usia haid tidak dipercaya.
-        pernah_haid=bool(riwayat) or (
-            bool(user.get("has_history", False))
-            and (not user.get("previous_haid_periods") or bool(riwayat_cukup_usia(user)))
-        ),
+        pernah_haid=bool(riwayat) or riwayat_dipercaya(user),
         tz_offset_menit=tz_offset_menit,
     )
 
@@ -391,6 +387,13 @@ def riwayat_cukup_usia(user: dict) -> list:
         elif not sebelum_usia_haid(lahir, akhir):
             hasil.append({**p, "start": tanggal_boleh_haid(lahir).isoformat()})
     return hasil
+
+
+def riwayat_dipercaya(user: dict) -> bool:
+    """has_history, kecuali yang berasal dari isian manual yang seluruhnya sebelum usia haid."""
+    return bool(user.get("has_history", False)) and (
+        not user.get("previous_haid_periods") or bool(riwayat_cukup_usia(user))
+    )
 
 
 def analyze_cycle(
@@ -573,7 +576,10 @@ async def update_profile(data: UserProfileUpdate, current=Depends(get_current_us
         update_data["previous_haid_periods"] = [
             p.dict() if hasattr(p, "dict") else p for p in update_data["previous_haid_periods"]
         ]
-        update_data["has_history"] = bool(update_data["previous_haid_periods"]) or current.get("has_history", False)
+        baru = {**current, **update_data}
+        update_data["has_history"] = bool(riwayat_cukup_usia(baru)) or riwayat_dipercaya(
+            {**current, "birth_date": baru.get("birth_date")}
+        )
         
     if update_data:
         await db.execute(update(UserDB).where(UserDB.id == current["id"]).values(**update_data))
