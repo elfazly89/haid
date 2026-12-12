@@ -2,6 +2,7 @@
 from dataclasses import dataclass, replace
 from datetime import datetime
 
+from .harian import Hari, ke_harian
 from .registry import pilih
 from .timeline import susun_siklus
 from .types import Episode, Profil, Rujukan, Segmen, Status
@@ -13,6 +14,7 @@ class Hasil:
     penjelasan: list[str]
     rujukan: list[Rujukan]
     data_kurang: list[str]
+    hari: list[Hari]
 
 
 def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
@@ -33,4 +35,4 @@ def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
         # Haid yang masih berjalan belum menjadi kebiasaan.
         if any(x.status == Status.HAID and x.type != "haid_aktif" for x in hasil):
             profil = replace(profil, pernah_haid=True)
-    return Hasil(segmen, penjelasan, rujukan, data_kurang)
+    return Hasil(segmen, penjelasan, rujukan, data_kurang, ke_harian(segmen, profil.tz_offset_menit))

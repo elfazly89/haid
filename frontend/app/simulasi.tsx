@@ -29,9 +29,9 @@ import {
 } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 
-import { api } from '../src/api';
+import { api, tzOffsetMenit } from '../src/api';
 import { colors, statusLabel, bloodColorLabel } from '../src/theme';
-import { BloodColor, SimulationRange, SimulationResult } from '../src/fiqhTypes';
+import { BloodColor, SimulationRange, SimulationResult, petaHarian } from '../src/fiqhTypes';
 
 const AVAILABLE_COLORS: BloodColor[] = ['dark_red', 'black', 'brown', 'yellow', 'spotting'];
 
@@ -220,33 +220,18 @@ export default function SimulasiScreen() {
         logs: apiLogs,
         has_history: hasHistory,
         kebiasaan_haid_hari: kebiasaanHari,
+        tz_offset_menit: tzOffsetMenit(),
       });
 
       const data = res.data;
-      const dayClassMap: Record<string, 'HAID' | 'SUCI' | 'ISTIHADHOH' | 'NIFAS'> = {};
-      if (Array.isArray(data.periods)) {
-        for (const p of data.periods) {
-          try {
-            const ps = parseISO(p.start);
-            const pe = parseISO(p.end);
-            const pDays = eachDayOfInterval({ start: ps, end: pe });
-            for (const d of pDays) {
-              const key = format(d, 'yyyy-MM-dd');
-              dayClassMap[key] = p.classification;
-            }
-          } catch {
-            // ignore
-          }
-        }
-      }
 
       setResult({
-        current_status: data.current_status || 'SUCI',
-        ibadah: data.ibadah || { shalat: 'wajib', puasa: 'wajib' },
+        current_status: data.current_status,
+        ibadah: data.ibadah,
         instruksi: data.instruksi || '',
         periods: data.periods || [],
         fiqh_explanations: data.fiqh_explanations || [],
-        dayClassification: dayClassMap,
+        dayClassification: petaHarian(data.days),
       });
     } catch (e) {
       console.warn('Backend API /simulate unavailable:', e);

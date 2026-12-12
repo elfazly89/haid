@@ -27,5 +27,21 @@ export interface SimulationResult {
   instruksi: string;
   periods: FiqhPeriod[];
   fiqh_explanations: string[];
-  dayClassification: Record<string, 'HAID' | 'SUCI' | 'ISTIHADHOH' | 'NIFAS'>;
+  dayClassification: Record<string, DayStatus>;
+}
+
+export type DayStatus = 'HAID' | 'NIFAS' | 'RAGU' | 'ISTIHADHOH' | 'SUCI';
+
+/** Satu status per tanggal dari backend (`days`). */
+export interface FiqhDay {
+  date: string; // YYYY-MM-DD di zona waktu pengguna
+  status: DayStatus;
+  bersuci: 'tidak_shalat' | 'wudhu' | 'mandi';
+  rule_id: string;
+}
+
+export function petaHarian(days: FiqhDay[] | undefined): Record<string, DayStatus> {
+  const m: Record<string, DayStatus> = {};
+  for (const d of days || []) m[d.date] = d.status;
+  return m;
 }

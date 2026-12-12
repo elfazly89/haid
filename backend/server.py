@@ -2,7 +2,7 @@
 Muslimah Cycle - Aplikasi Hitung & Analisa Darah Wanita (Fikih Syafi'i)
 Backend: FastAPI + PostgreSQL + SQLAlchemy + JWT Auth + Fiqh Engine
 """
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query, status
 from fastapi.security import OAuth2PasswordBearer
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -218,11 +218,16 @@ class SimulationLogItem(RentangWaktu):
     event_type: Literal["haid", "melahirkan", "keguguran"] = "haid"
 
 
+# Zona waktu pengguna dalam menit dari UTC (UTC-12 sampai UTC+14).
+MIN_TZ_MENIT, MAX_TZ_MENIT = -720, 840
+
+
 class SimulationRequest(BaseModel):
     logs: List[SimulationLogItem]
     has_history: bool = True
     kebiasaan_haid_hari: int = Field(DEFAULT_KEBIASAAN_HAID, ge=1, le=MAX_HAID_HARI)
     birth_date: Optional[str] = None
+    tz_offset_menit: int = Field(0, ge=MIN_TZ_MENIT, le=MAX_TZ_MENIT)
 
 
 class HijriAgeCheckRequest(BaseModel):
@@ -312,7 +317,7 @@ def log_ke_episode(log: dict) -> Episode:
     )
 
 
-def user_ke_profil(user: dict) -> Profil:
+def user_ke_profil(user: dict, tz_offset_menit: int = 0) -> Profil:
     try:
         birth_date = date.fromisoformat(user["birth_date"]) if user.get("birth_date") else None
     except ValueError:
@@ -321,6 +326,7 @@ def user_ke_profil(user: dict) -> Profil:
         birth_date=birth_date,
         adat_haid_hari=user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID),
         pernah_haid=bool(user.get("has_history", False)),
+        tz_offset_menit=tz_offset_menit,
     )
 
 
@@ -336,12 +342,14 @@ def is_eligible_haid(birth_date_str: Optional[str], at: datetime) -> bool:
 
 
 def analyze_cycle(
-    logs: List[dict], user: dict, now: Optional[datetime] = None, saat: Optional[datetime] = None
+    logs: List[dict], user: dict, now: Optional[datetime] = None, saat: Optional[datetime] = None,
+    tz_offset_menit: int = 0,
 ) -> dict:
     """
     Engine utama: terima daftar log darah (urut by start_time asc),
     kembalikan analisis status saat ini + breakdown per-periode.
     `saat` = waktu yang dinilai statusnya, bila berbeda dari `now`.
+    `days` = satu status per tanggal di zona `tz_offset_menit`.
     """
     if now is None:
         now = datetime.now(timezone.utc)
@@ -368,10 +376,11 @@ def analyze_cycle(
             "instruksi": "Belum ada catatan darah. Anda dalam keadaan suci.",
             "next_haid_estimate": to_iso(next_est) if next_est else None,
             "periods": [],
+            "days": [],
             "stats": {"avg_haid_days": round(avg, 1), "total_cycles": jumlah},
         }
 
-    hasil = evaluate([log_ke_episode(l) for l in logs], user_ke_profil(user), now)
+    hasil = evaluate([log_ke_episode(l) for l in logs], user_ke_profil(user, tz_offset_menit), now)
     periods = [
         {
             "start": to_iso(s.start),
@@ -416,6 +425,10 @@ def analyze_cycle(
         "instruksi": instruksi,
         "next_haid_estimate": to_iso(next_haid) if next_haid else None,
         "periods": periods,
+        "days": [
+            {"date": h.tanggal.isoformat(), "status": h.status.value, "bersuci": h.bersuci.value, "rule_id": h.rule_id}
+            for h in hasil.hari
+        ],
         "stats": {
             "avg_haid_days": round(avg_haid, 1),
             "total_cycles": jumlah,
@@ -604,12 +617,16 @@ async def stop_bleeding(log_id: str, current=Depends(get_current_user), db: Asyn
 # ROUTES - ANALYSIS
 # ============================================================
 @api_router.get("/analyze")
-async def analyze(current=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def analyze(
+    tz_offset_menit: int = Query(0, ge=MIN_TZ_MENIT, le=MAX_TZ_MENIT),
+    current=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     res = await db.execute(select(BloodLogDB).where(BloodLogDB.user_id == current["id"]).order_by(BloodLogDB.start_time.asc()))
     logs_objs = res.scalars().all()
     logs_dicts = [log_to_dict(l) for l in logs_objs]
     
-    result = analyze_cycle(logs_dicts, current)
+    result = analyze_cycle(logs_dicts, current, tz_offset_menit=tz_offset_menit)
     
     if result["stats"]["total_cycles"] > 0 and not current.get("has_history"):
         await db.execute(update(UserDB).where(UserDB.id == current["id"]).values(has_history=True))
@@ -656,7 +673,12 @@ async def simulate(data: SimulationRequest):
         if terakhir.get("end_time"):
             saat = max_dt - timedelta(seconds=1)  # segmen [start, end)
 
-    result = analyze_cycle(logs_dicts, user_context, now=now, saat=saat)
+    result = analyze_cycle(logs_dicts, user_context, now=now, saat=saat, tz_offset_menit=data.tz_offset_menit)
+    if saat is not None:
+        # Kasus lampau: status di atas adalah keadaan hari terakhir darah, bukan hari ini.
+        result["instruksi"] = "Keterangan ini menggambarkan keadaan pada hari terakhir darah. " + result["instruksi"]
+        if result["current_status"] in ("HAID", "NIFAS"):
+            result["instruksi"] += " Bila darah sudah berhenti sejak itu, segera mandi wajib lalu kerjakan shalat."
 
     explanations = []
     for p in result.get("periods", []):

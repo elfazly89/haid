@@ -13,6 +13,7 @@ export const colors = {
     NIFAS: '#7A4B69',
     ISTIHADHOH: '#D4A373',
     SUCI: '#8DAA9D',
+    RAGU: '#9A93A3',
   },
   bloodColors: {
     black: '#2D2633',
@@ -30,6 +31,7 @@ export const statusLabel: Record<string, string> = {
   NIFAS: 'Nifas',
   ISTIHADHOH: 'Istihadhoh',
   SUCI: 'Suci',
+  RAGU: 'Ragu-ragu',
 };
 
 export const bloodColorLabel: Record<string, string> = {

@@ -44,3 +44,8 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+/** Selisih zona waktu perangkat dari UTC dalam menit, agar backend memberi tanggal lokal. */
+export function tzOffsetMenit(): number {
+  return -new Date().getTimezoneOffset();
+}

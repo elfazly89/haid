@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/api';
+import { api, tzOffsetMenit } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { colors, statusLabel } from '../../src/theme';
 import { format } from 'date-fns';
@@ -20,6 +20,7 @@ type Analysis = {
   next_haid_estimate: string | null;
   stats: { avg_haid_days: number; total_cycles: number };
   periods: any[];
+  days: { date: string; status: string; bersuci: string; rule_id: string }[];
 };
 
 export default function BerandaScreen() {
@@ -32,7 +33,7 @@ export default function BerandaScreen() {
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get<Analysis>('/analyze');
+      const res = await api.get<Analysis>('/analyze', { params: { tz_offset_menit: tzOffsetMenit() } });
       setAnalysis(res.data);
     } catch (e) {
       console.warn(e);
@@ -59,7 +60,23 @@ export default function BerandaScreen() {
     );
   }
 
-  const status = analysis?.current_status || 'SUCI';
+  // Tanpa hasil dari server, layar tidak boleh menebak hukum (mis. menampilkan Suci/Wajib).
+  if (!analysis) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.centerLoader} testID="beranda-error">
+          <Ionicons name="cloud-offline-outline" size={40} color={colors.textSecondary} />
+          <Text style={styles.errorTitle}>Status belum bisa dimuat</Text>
+          <Text style={styles.errorText}>Periksa koneksi internet lalu coba lagi.</Text>
+          <TouchableOpacity testID="beranda-retry" style={styles.retryButton} onPress={() => { setLoading(true); load(); }}>
+            <Text style={styles.retryText}>Coba lagi</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const status = analysis.current_status;
   const statusColor = colors.status[status as keyof typeof colors.status];
   const today = format(new Date(), "EEEE, d MMMM yyyy", { locale: localeId });
 
@@ -237,7 +254,11 @@ export default function BerandaScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  centerLoader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  centerLoader: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  errorTitle: { fontSize: 18, fontWeight: '600', color: colors.text, marginTop: 12 },
+  errorText: { fontSize: 14, color: colors.textSecondary, marginTop: 6, textAlign: 'center' },
+  retryButton: { backgroundColor: colors.primary, paddingVertical: 12, paddingHorizontal: 28, borderRadius: 24, marginTop: 16 },
+  retryText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

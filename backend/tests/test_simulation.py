@@ -152,3 +152,114 @@ def test_simulate_status_tidak_bergantung_urutan_masukan():
 def test_simulate_catatan_terakhir_terbuka_dinilai_sekarang():
     status = _status(("2026-01-01T00:00:00+00:00", None))
     assert status == ("ISTIHADHOH", "sim_1", "wajib")
+
+
+# --- Status per tanggal (days) ---
+
+def _sim(logs, **kw):
+    r = client.post("/api/simulate", json={"logs": logs, **kw})
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_simulate_days_satu_baris_per_tanggal_zona_pengguna():
+    # 1-5 Mei 2026 di WIB (UTC+7): tengah malam lokal = 17:00 UTC hari sebelumnya.
+    d = _sim([{"start_time": "2026-04-30T17:00:00+00:00", "end_time": "2026-05-05T17:00:00+00:00"}],
+             tz_offset_menit=420)
+    assert [x["date"] for x in d["days"]] == [f"2026-05-0{i}" for i in range(1, 6)]
+    assert {x["status"] for x in d["days"]} == {"HAID"}
+    assert set(d["days"][0]) == {"date", "status", "bersuci", "rule_id"}
+    assert d["days"][0]["bersuci"] == "tidak_shalat"
+
+
+def test_simulate_tz_bawaan_utc():
+    d = _sim([LOG_SAH])
+    assert d["days"][0]["date"] == "2026-05-01" and d["days"][-1]["date"] == "2026-05-07"
+
+
+@pytest.mark.parametrize("menit", [-721, 841])
+def test_simulate_tolak_tz_di_luar_batas(menit):
+    r = client.post("/api/simulate", json={"logs": [LOG_SAH], "tz_offset_menit": menit})
+    assert r.status_code == 422
+
+
+def test_simulate_tanpa_log_days_kosong():
+    assert _sim([])["days"] == []
+
+
+def test_simulate_kasus_lampau_instruksi_sebut_hari_terakhir_darah():
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-06T00:00:00+00:00"}])
+    assert d["current_status"] == "HAID"
+    teks = d["instruksi"].lower()
+    assert "hari terakhir darah" in teks
+    assert "mandi wajib" in teks and "shalat" in teks
+
+
+def test_simulate_catatan_terbuka_instruksi_tanpa_catatan_hari_terakhir():
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": None}])
+    assert "hari terakhir darah" not in d["instruksi"].lower()
+
+
+# --- /analyze ---
+
+class _Hasil:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def scalars(self):
+        return self
+
+    def all(self):
+        return self.rows
+
+
+class _DbPalsu:
+    def __init__(self, rows):
+        self.rows = rows
+
+    async def execute(self, *_):
+        return _Hasil(self.rows)
+
+    async def commit(self):
+        pass
+
+
+def _analyze(rows, query=""):
+    from types import SimpleNamespace
+    from server import get_current_user, get_db
+
+    user = {"id": "u", "birth_date": None, "kebiasaan_haid_hari": 7, "has_history": True,
+            "previous_haid_periods": []}
+    log_rows = [SimpleNamespace(id=f"l{i}", user_id="u", note=None, created_at=a, start_time=a, end_time=b,
+                                color="dark_red", event_type="haid") for i, (a, b) in enumerate(rows)]
+
+    async def db():
+        yield _DbPalsu(log_rows)
+
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_db] = db
+    try:
+        r = client.get("/api/analyze" + query)
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_analyze_menambah_days_ikut_tz_dan_mempertahankan_kolom_lama():
+    d = _analyze([("2026-04-30T17:00:00+00:00", "2026-05-05T17:00:00+00:00")], "?tz_offset_menit=420")
+    assert [x["date"] for x in d["days"]] == [f"2026-05-0{i}" for i in range(1, 6)]
+    for kolom in ("current_status", "current_event_id", "ibadah", "instruksi", "next_haid_estimate",
+                  "periods", "stats"):
+        assert kolom in d
+
+
+def test_analyze_tanpa_log_days_kosong():
+    assert _analyze([])["days"] == []
+
+
+def test_simulate_kasus_lampau_istihadhoh_tanpa_mandi_wajib():
+    # Darah 1 jam: istihadhoh; berhentinya tidak mewajibkan mandi.
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-01T01:00:00+00:00"}])
+    assert d["current_status"] == "ISTIHADHOH"
+    assert "hari terakhir darah" in d["instruksi"].lower() and "mandi wajib" not in d["instruksi"].lower()

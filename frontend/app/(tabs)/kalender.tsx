@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { api } from '../../src/api';
+import { api, tzOffsetMenit } from '../../src/api';
+import { DayStatus, FiqhDay, petaHarian } from '../../src/fiqhTypes';
 import { colors, statusLabel } from '../../src/theme';
 import {
   addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
@@ -12,26 +13,24 @@ import {
 import { id as localeId } from 'date-fns/locale';
 import HeaderBack from '../../src/HeaderBack';
 
-const STATUS_COLOR: Record<string, string> = {
-  HAID: colors.status.HAID,
-  NIFAS: colors.status.NIFAS,
-  ISTIHADHOH: colors.status.ISTIHADHOH,
-  SUCI: colors.status.SUCI,
-};
+const STATUS_COLOR: Record<DayStatus, string> = colors.status;
 
 export default function KalenderScreen() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [periods, setPeriods] = useState<any[]>([]);
+  const [days, setDays] = useState<FiqhDay[]>([]);
   const [loading, setLoading] = useState(true);
+  const [gagal, setGagal] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/analyze');
-      setPeriods(res.data.periods || []);
+      const res = await api.get('/analyze', { params: { tz_offset_menit: tzOffsetMenit() } });
+      setDays(res.data.days || []);
+      setGagal(false);
     } catch (e) {
       console.warn(e);
+      setGagal(true); // jangan tampilkan hukum tanpa data dari server
     } finally {
       setLoading(false);
     }
@@ -39,31 +38,14 @@ export default function KalenderScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  // Build classification map by yyyy-MM-dd
-  const dayClassification = useMemo(() => {
-    const m: Record<string, string> = {};
-    for (const p of periods) {
-      const start = new Date(p.start);
-      const end = new Date(p.end);
-      const days = eachDayOfInterval({ start, end });
-      for (const d of days) {
-        const key = format(d, 'yyyy-MM-dd');
-        // Priority: HAID > NIFAS > ISTIHADHOH
-        const existing = m[key];
-        if (!existing) m[key] = p.classification;
-        else if (p.classification === 'HAID') m[key] = 'HAID';
-        else if (p.classification === 'NIFAS' && existing !== 'HAID') m[key] = 'NIFAS';
-        else if (p.classification === 'ISTIHADHOH' && existing === 'SUCI') m[key] = 'ISTIHADHOH';
-      }
-    }
-    return m;
-  }, [periods]);
+  // Satu status per tanggal (yyyy-MM-dd), dihitung backend di zona waktu perangkat.
+  const dayClassification = useMemo(() => petaHarian(days), [days]);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
   const calStart = startOfWeek(monthStart, { weekStartsOn: 1 });
   const calEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
-  const days = eachDayOfInterval({ start: calStart, end: calEnd });
+  const calDays = eachDayOfInterval({ start: calStart, end: calEnd });
 
   const weekDayLabels = ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Ah'];
 
@@ -90,6 +72,14 @@ export default function KalenderScreen() {
 
         {loading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
+        ) : gagal ? (
+          <View style={styles.errorCard} testID="kalender-error">
+            <Ionicons name="cloud-offline-outline" size={28} color={colors.textSecondary} />
+            <Text style={styles.errorText}>Status per hari belum bisa dimuat. Periksa koneksi lalu coba lagi.</Text>
+            <TouchableOpacity testID="kalender-retry" style={styles.retryButton} onPress={load}>
+              <Text style={styles.retryText}>Coba lagi</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <View style={styles.calendarCard}>
             {/* Weekday header */}
@@ -100,7 +90,7 @@ export default function KalenderScreen() {
             </View>
             {/* Days grid */}
             <View style={styles.daysGrid}>
-              {days.map((day, idx) => {
+              {calDays.map((day, idx) => {
                 const inMonth = isSameMonth(day, currentMonth);
                 const key = format(day, 'yyyy-MM-dd');
                 const classification = dayClassification[key];
@@ -135,7 +125,7 @@ export default function KalenderScreen() {
         )}
 
         {/* Selected day info */}
-        {selectedDate && (
+        {selectedDate && !loading && !gagal && (
           <View style={styles.selectedCard} testID="selected-day-card">
             <Text style={styles.selectedLabel}>
               {format(selectedDate, 'EEEE, d MMMM yyyy', { locale: localeId })}
@@ -205,6 +195,14 @@ const styles = StyleSheet.create({
   selectedBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
   selectedStatus: { fontSize: 18, fontWeight: '700', color: colors.text },
+
+  errorCard: {
+    backgroundColor: colors.surface, borderRadius: 24, padding: 24, alignItems: 'center', gap: 12,
+    borderWidth: 1, borderColor: colors.border,
+  },
+  errorText: { fontSize: 14, color: colors.text, textAlign: 'center', lineHeight: 20 },
+  retryButton: { backgroundColor: colors.primary, paddingVertical: 10, paddingHorizontal: 24, borderRadius: 20 },
+  retryText: { color: '#fff', fontSize: 14, fontWeight: '600' },
 
   legend: { marginTop: 16, backgroundColor: colors.surface, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
   legendTitle: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 10 },
