@@ -131,3 +131,12 @@ def test_satu_tanggal_wudhu_lalu_mandi_ditampilkan_mandi():
     seg = [Segmen(d(1), d(1, 20), RAGU, "ihtiyath_ragu", "x", WUDHU, "e"),
            Segmen(d(1, 20), d(2), RAGU, "ihtiyath_ragu", "x", MANDI, "e")]
     assert [x.bersuci for x in ke_harian(seg, 0)] == [MANDI]
+
+
+def test_daur_yang_tidak_dipindah_tetap_punya_haid_yakin():
+    # Qadr 10 di jendela 1-18: hari 9-10 haid yakin di setiap daur. Tidak ada yang
+    # dipindah, jadi jarak suci antar daur mengikuti ingatannya sendiri.
+    h = evaluate([darah(1, 100)], profil(qadr_hari=10, jendela=(1, 18)), now=d(110))
+    haid = [(x.tanggal - date(2026, 1, 1)).days + 1 for x in h.hari if x.status == HAID]
+    assert haid == [9, 10, 39, 40, 69, 70, 99, 100]
+

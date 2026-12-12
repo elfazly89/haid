@@ -126,7 +126,9 @@ def geser_waktu(grup: list[Rentang], mulai: datetime) -> list[Rentang]:
 
 
 def jaga_suci(grup: list[list[Rentang]]) -> set[int]:
-    """Suci minimal 15 hari antara daur yang berurutan, ke arah kehati-hatian.
+    """Suci minimal 15 hari antara daur pertama yang dipindah ke awal darah dan daur
+    berikutnya, ke arah kehati-hatian. Hanya dipanggil bila daur pertama berubah: daur
+    yang tidak dipindah mengikuti ingatannya sendiri.
 
     Kandidat yang berakhir kurang dari 15 hari sebelum kandidat paling awal daur
     berikutnya dipendekkan, tidak kurang dari lama terpendek kandidat daur itu (24 jam
@@ -136,7 +138,7 @@ def jaga_suci(grup: list[list[Rentang]]) -> set[int]:
     """
     tidak_yakin: set[int] = set()
     suci = timedelta(days=MIN_SUCI_HARI)
-    for i in range(len(grup) - 1):
+    for i in range(min(1, len(grup) - 1)):
         g, berikut = grup[i], grup[i + 1]
         if not g or not berikut:
             continue
@@ -177,6 +179,7 @@ def menurut_ihtiyath(s: Siklus, p: Profil, kandidat: list[tuple[int, int]] | Non
         return datetime.combine(t.astimezone(tz).date(), time(), tz)
 
     grup: list[list[Rentang]] = []
+    dipindah = False
     if kandidat is not None:
         tgl0 = s.start.astimezone(tz).date()
         k = (tgl0 - p.daur_mulai).days // p.daur_hari
@@ -187,10 +190,11 @@ def menurut_ihtiyath(s: Siklus, p: Profil, kandidat: list[tuple[int, int]] | Non
                 break
             g = [(awal_daur + (a - 1) * HARI, awal_daur + b * HARI) for a, b in kandidat]
             if pertama:
-                g, pertama = geser(g, s.start), False
+                asli, g, pertama = g, geser(g, s.start), False
+                dipindah = bool(set(g) - set(asli))  # ada kandidat yang dipindah, bukan hanya gugur
             grup.append(g)
             k += 1
-    tidak_yakin = jaga_suci(grup)
+    tidak_yakin = jaga_suci(grup) if dipindah else set()
     semua = [x for g in grup for x in g]
 
     titik = {s.start, akhir}
