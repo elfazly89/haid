@@ -23,26 +23,20 @@ $env:JWT_SECRET='test-only'; backend\.venv\Scripts\python -m pytest backend/test
 
 Jangan jalankan `test_muslimah_backend.py` dan `test_previous_haid_periods.py`: keduanya menunjuk server publik dan membuat akun di sana.
 
-## Sebelum rilis
-
-- **Kolom database.** Kolom `users.ingatan_adat` ditambahkan saat server menyala. Di Vercel kejadian "startup" belum dipastikan berjalan, jadi jalankan dulu sendiri di database produksi: `ALTER TABLE users ADD COLUMN IF NOT EXISTS ingatan_adat JSON;`
-- **Urutan rilis.** Rilis backend dulu, baru frontend (termasuk aplikasi ponsel).
-- **Riwayat lama dihitung ulang.** Hukum tidak disimpan, melainkan dihitung setiap kali dibuka. Haid yang sudah lewat milik pengguna lama akan dinilai dengan aturan baru, sehingga hasilnya bisa berbeda dari yang dulu mereka lihat.
-- Semua teks hukum masih bertanda "menunggu persetujuan ustadz/ustadzah".
-
 ## Perlu keputusan ustadz/ustadzah
 
 Cara membaca: "hari 1" adalah hari pertama kasus itu. "Ragu" berarti mungkin haid, mungkin suci. Selama belum diputuskan, aplikasi berjalan seperti di kolom tengah.
 
 ### A. Hukum yang SALAH hari ini (bukan sekadar khilaf)
 
-Tiga hal ini perlu diperbaiki, sebaiknya sebelum rilis.
+Empat hal ini perlu diperbaiki, sebaiknya sebelum rilis.
 
 | No | Kasus dan contoh | Yang dilakukan aplikasi sekarang | Yang perlu diputuskan |
 |---|---|---|---|
 | A1 | **Haid atau nifas biasa selesai.** Darah hari 1-7, lalu dicatat berhenti. | Beranda menulis "Anda sedang dalam keadaan suci. Wajib menunaikan shalat & puasa seperti biasa." **Tidak menyuruh mandi wajib.** (Mandi hanya disebut saat darah masih keluar, di keterangan hari haid pada kalender, dan di simulasi.) | Setujui kalimat pengingat mandi wajib sesudah haid/nifas berhenti. |
 | A2 | **Darah tiga tingkat.** Hitam hari 1-5, merah tua hari 6-10, coklat hari 11-25. Menurut Mughni 1/286 hitam dan merah (10 hari) sama-sama haid. | Hanya warna terkuat yang dianggap kuat: haid hari 1-5 saja. Hari 6-10 disuruh shalat. | Benarkan bacaan kitabnya dan syaratnya, lalu diperbaiki. |
 | A3 | **Darah lemah diapit dua darah kuat.** Hitam hari 1-7, merah tua hari 8-14, hitam hari 15-21. Hitam dan merah pertama tidak lebih dari 15 hari, sehingga hari 1-14 semestinya haid. | Menganggap tidak bisa membedakan: haid **hanya hari 1** (pemula). Hari 2-21 disuruh shalat. | Benarkan hukum pola ini, lalu diperbaiki. |
+| A4 | **Darah ternyata bukan haid.** (a) Darah 10 jam lalu berhenti. (b) Darah pertama terus keluar sampai lewat 15 hari, sehingga haidnya (pemula, satu warna) hanya hari 1. | Selama masih keluar (sampai 24 jam, atau sampai hari 15): haid, dilarang shalat. Sesudahnya (a) dan hari 2-15 pada (b) berubah menjadi istihadhah, tetapi **tidak disebut qadha** shalat yang ditinggalkan. | Setujui kalimat pengingat qadha, lalu ditambahkan. |
 
 ### B. Usia haid dan anak
 
@@ -62,16 +56,15 @@ Tiga hal ini perlu diperbaiki, sebaiknya sebelum rilis.
 | C4 | **Daur terakhir berhenti lebih pendek dari adat.** Adat 7 hari; darah terus keluar lalu berhenti 1 hari sesudah daur baru mulai. | 1 hari itu haid dan **menjadi adat baru**: pada darah panjang berikutnya haidnya hanya 1 hari. | Bolehkah daur yang terpotong seperti itu mengubah adat? |
 | C5 | **Haid hasil pengembalian, bukan darah yang berhenti.** Pemula darahnya panjang, dihukumi haid 1 hari; kelak darah panjang lagi. | Haid 1 hari itu tidak menjadi adat; ia tetap dianggap pemula. Adat hanya dari darah yang berhenti sendiri atau dari tamyiz (Muhadzdzab 1/81). | Setujui, atau haid hasil pengembalian juga membentuk adat (Majmu' 2/421)? |
 | C6 | **Darah kuat susulan yang belum 24 jam.** Hitam hari 1-5, coklat hari 6-24, hitam lagi mulai hari 25 dan masih keluar. | Hari 25 langsung dihukumi haid walau belum 24 jam. Bila ternyata berhenti sebelum 24 jam, berubah menjadi istihadhah. | Setujui menghukumi haid lebih dulu? |
-| C7 | **Darah berhenti sebelum 24 jam.** Darah 10 jam lalu berhenti. (Ditemukan saat memeriksa; belum pernah dibahas.) | Saat masih keluar: haid, dilarang shalat. Sesudah berhenti: istihadhah, "shalat seperti biasa". **Tidak disebut qadha** shalat yang ditinggalkan. Hal yang sama bila darah ternyata lewat 15 hari. | Setujui kalimat pengingat qadha. |
 
 ### D. Nifas
 
 | No | Kasus dan contoh | Yang dilakukan aplikasi sekarang | Yang perlu diputuskan |
 |---|---|---|---|
-| D1 | **Darah nifas lewat 60 hari, lemah dulu baru kuat.** Coklat hari 1-10, hitam hari 11-30, coklat hari 31-70. | Tamyiz dianggap tidak ada: nifas hanya sesaat, lalu istihadhah; haid hari 30 (sehari) dan hari 60-70. | Bolehkah hitam di tengah itu menentukan nifas? |
+| D1 | **Darah nifas lewat 60 hari, lemah dulu baru kuat.** Coklat hari 1-10, hitam hari 11-30, coklat hari 31-70. | Tamyiz dianggap tidak ada: nifas hanya sesaat (bila belum punya adat nifas), lalu istihadhah; haid hari 30 (sehari) dan hari 60-70. | Bolehkah hitam di tengah itu menentukan nifas? |
 | D2 | **Nifas panjang, putus sebentar, keluar lagi.** Darah satu warna hari 1-55 sejak melahirkan, bersih, lalu darah hari 59-64. | Seluruhnya dianggap lewat 60 hari: nifas **hanya sesaat** (bagi yang belum punya adat nifas), hari 2-29 wajib shalat, haid hari 30 dan hari 60-64. | Benarkah begini, atau hari 1-55 tetap nifas? |
 | D3 | **Masa suci sesudah nifas bagi yang baru punya satu catatan haid** (7 hari). Darah nifas panjang. | Suci = 30 dikurangi 7 = 23 hari, lalu haid. (Pemula: 29 hari.) | 23 hari atau 29 hari? |
-| D4 | **Darah nifas yang bersambung sampai lewat 60 hari** dicatat dalam dua catatan. | Tetap dihitung satu masa nifas. Darah yang baru mulai sesudah hari ke-60 setelah ada bersih dianggap haid (Majmu' 2/386). | Setujui. |
+| D4 | **Darah nifas yang bersambung sampai lewat 60 hari** dicatat dalam dua catatan. | Dianggap satu darah yang lewat 60 hari, bukan haid baru, lalu dibagi seperti D1/D2 (tanpa adat nifas: nifas hanya sesaat). Darah yang baru mulai sesudah hari ke-60 setelah ada bersih dianggap haid (Majmu' 2/386). | Setujui. |
 
 ### E. Lupa kebiasaan (mutahayyirah dan ingat sebagian)
 
@@ -94,3 +87,11 @@ Tiga hal ini perlu diperbaiki, sebaiknya sebelum rilis.
 |---|---|---|---|
 | F1 | **Warna berubah, dicatat baru tanpa menekan "Berhenti".** Hitam mulai hari 1, coklat dicatat hari 20. | Dianggap dua darah terpisah: hari 1 haid, hari 2-19 istihadhah, lalu **coklat hari 20 dihukumi haid lagi**. Bila jaraknya kurang dari 15 hari, catatan lama ditutup otomatis. | Anggap satu darah yang bersambung, atau tanyakan ke pengguna? |
 | F2 | **Catatan melahirkan tidak pernah dihentikan.** | Darah dianggap terus keluar: haid sehari tiap 30 hari tanpa henti, dan haid yang dicatat kemudian bisa dihukumi istihadhah. | Sesudah berapa lama aplikasi harus bertanya "apakah darah sudah berhenti"? |
+
+## Sebelum rilis
+
+- **Kolom database.** Kolom `users.ingatan_adat` ditambahkan saat server menyala. Di Vercel kejadian "startup" belum dipastikan berjalan, jadi jalankan dulu sendiri di database produksi: `ALTER TABLE users ADD COLUMN IF NOT EXISTS ingatan_adat JSON;`
+- **Urutan rilis.** Rilis backend dulu, baru frontend (termasuk aplikasi ponsel).
+- **Riwayat lama dihitung ulang.** Hukum tidak disimpan, melainkan dihitung setiap kali dibuka. Haid yang sudah lewat milik pengguna lama akan dinilai dengan aturan baru, sehingga hasilnya bisa berbeda dari yang dulu mereka lihat.
+- **Angka "kebiasaan haid" di Profil** hampir tidak dipakai lagi begitu ada haid yang tercatat: lama adat diambil dari haid terakhir.
+- Semua teks hukum masih bertanda "menunggu persetujuan ustadz/ustadzah".
