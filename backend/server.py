@@ -335,10 +335,13 @@ def is_eligible_haid(birth_date_str: Optional[str], at: datetime) -> bool:
     return (at - bd).days >= MIN_USIA_HAID_DAYS
 
 
-def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) -> dict:
+def analyze_cycle(
+    logs: List[dict], user: dict, now: Optional[datetime] = None, saat: Optional[datetime] = None
+) -> dict:
     """
     Engine utama: terima daftar log darah (urut by start_time asc),
     kembalikan analisis status saat ini + breakdown per-periode.
+    `saat` = waktu yang dinilai statusnya, bila berbeda dari `now`.
     """
     if now is None:
         now = datetime.now(timezone.utc)
@@ -381,6 +384,7 @@ def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) 
     ]
 
     # Determine current status from latest period
+    saat = saat or now
     current_status = "SUCI"
     current_event_id = None
     current_period_end = None
@@ -388,7 +392,7 @@ def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) 
     for p in periods:
         ps = parse_dt(p["start"])
         pe = parse_dt(p["end"])
-        if ps <= now <= pe:
+        if ps <= saat <= pe:
             current_status = p["classification"]
             current_event_id = p.get("event_id")
             current_period_end = pe
@@ -640,14 +644,19 @@ async def simulate(data: SimulationRequest):
     }
 
     now = datetime.now(timezone.utc)
+    saat = None
     if logs_dicts:
         max_dt = max(
             parse_dt(l["end_time"]) if l.get("end_time") else parse_dt(l["start_time"])
             for l in logs_dicts
         )
         now = max(now, max_dt)
+        # Kasus yang darahnya sudah berhenti dinilai pada saat terakhir darah, bukan hari ini.
+        terakhir = max(logs_dicts, key=lambda l: (parse_dt(l["start_time"]), not l.get("end_time")))
+        if terakhir.get("end_time"):
+            saat = max_dt - timedelta(seconds=1)  # segmen [start, end)
 
-    result = analyze_cycle(logs_dicts, user_context, now=now)
+    result = analyze_cycle(logs_dicts, user_context, now=now, saat=saat)
 
     explanations = []
     for p in result.get("periods", []):

@@ -119,3 +119,36 @@ def test_simulate_qaul_sahab():
     )
     data = asyncio.run(simulate(payload))
     assert any(p["classification"] == "HAID" for p in data["periods"])
+
+
+def _status(*logs):
+    r = client.post("/api/simulate", json={"logs": [
+        {"start_time": a, "end_time": b} for a, b in logs
+    ]})
+    assert r.status_code == 200
+    d = r.json()
+    return d["current_status"], d["current_event_id"], d["ibadah"]["shalat"]
+
+
+@pytest.mark.parametrize("tahun", [2026, 2099])  # lampau dan mendatang
+def test_simulate_status_pada_saat_darah_terakhir(tahun):
+    status = _status((f"{tahun}-01-01T00:00:00+00:00", f"{tahun}-01-06T00:00:00+00:00"))
+    assert status == ("HAID", "sim_1", "haram")
+
+
+def test_simulate_status_lampau_ikut_segmen_terakhir():
+    status = _status(("2026-01-01T00:00:00+00:00", "2026-01-18T00:00:00+00:00"))
+    assert status == ("ISTIHADHOH", "sim_1", "wajib")
+
+
+def test_simulate_status_tidak_bergantung_urutan_masukan():
+    status = _status(
+        ("2026-03-01T00:00:00+00:00", "2026-03-06T00:00:00+00:00"),
+        ("2026-01-01T00:00:00+00:00", "2026-01-01T06:00:00+00:00"),
+    )
+    assert status == ("HAID", "sim_1", "haram")
+
+
+def test_simulate_catatan_terakhir_terbuka_dinilai_sekarang():
+    status = _status(("2026-01-01T00:00:00+00:00", None))
+    assert status == ("ISTIHADHOH", "sim_1", "wajib")
