@@ -192,7 +192,26 @@ def test_simulate_kasus_lampau_instruksi_sebut_hari_terakhir_darah():
     assert d["current_status"] == "HAID"
     teks = d["instruksi"].lower()
     assert "hari terakhir darah" in teks
-    assert "mandi wajib" in teks and "shalat" in teks
+    assert "mandi wajib" in teks and "shalat" in teks and "puasa" in teks
+    # Satu teks lampau, bukan teks "sedang haid" yang ditempeli catatan.
+    assert "sedang dalam masa" not in teks and "jika darah berhenti" not in teks
+    assert teks.rstrip().endswith("puasa.")
+
+
+def test_simulate_kasus_lampau_berakhir_istihadhoh_setelah_haid_tetap_sebut_mandi():
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-18T00:00:00+00:00"}])
+    assert d["current_status"] == "ISTIHADHOH"
+    teks = d["instruksi"].lower()
+    assert "hari terakhir darah" in teks and "mandi wajib" in teks and "haid" in teks
+    assert "darah penyakit). tetap" not in teks  # bukan teks keadaan sekarang
+
+
+def test_simulate_kasus_lampau_nifas_sebut_mandi():
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-11T00:00:00+00:00",
+               "event_type": "melahirkan"}])
+    assert d["current_status"] == "NIFAS"
+    teks = d["instruksi"].lower()
+    assert "nifas" in teks and "mandi wajib" in teks
 
 
 def test_simulate_catatan_terbuka_instruksi_tanpa_catatan_hari_terakhir():
@@ -263,3 +282,47 @@ def test_simulate_kasus_lampau_istihadhoh_tanpa_mandi_wajib():
     d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-01T01:00:00+00:00"}])
     assert d["current_status"] == "ISTIHADHOH"
     assert "hari terakhir darah" in d["instruksi"].lower() and "mandi wajib" not in d["instruksi"].lower()
+
+
+# --- Batas masukan yang mustahil ---
+
+@pytest.mark.parametrize("log", [
+    {"start_time": "1899-12-31T00:00:00+00:00", "end_time": "1900-01-02T00:00:00+00:00"},
+    {"start_time": "2100-12-30T00:00:00+00:00", "end_time": "2101-01-01T00:00:00+00:00"},
+    {"start_time": "0001-01-01T00:00:00+00:00", "end_time": "9999-12-31T00:00:00+00:00"},
+    {"start_time": "9999-12-31T00:00:00+00:00"},
+    {"start_time": "2020-01-01T00:00:00+00:00", "end_time": "2022-01-03T00:00:00+00:00"},  # > 2 tahun
+])
+def test_simulate_tolak_rentang_mustahil(log):
+    r = client.post("/api/simulate", json={"logs": [log]})
+    assert r.status_code == 422
+
+
+def test_simulate_terima_batas_tahun_dan_dua_tahun():
+    log = {"start_time": "2020-01-01T00:00:00+00:00", "end_time": "2021-12-31T00:00:00+00:00"}
+    assert client.post("/api/simulate", json={"logs": [log]}).status_code == 200
+    log = {"start_time": "2100-12-01T00:00:00+00:00", "end_time": "2100-12-05T00:00:00+00:00"}
+    assert client.post("/api/simulate", json={"logs": [log]}).status_code == 200
+
+
+def test_simulate_tolak_total_rentang_lebih_dua_tahun():
+    logs = [
+        {"start_time": "2020-01-01T00:00:00+00:00", "end_time": "2020-01-05T00:00:00+00:00"},
+        {"start_time": "2023-01-01T00:00:00+00:00", "end_time": "2023-01-05T00:00:00+00:00"},
+    ]
+    assert client.post("/api/simulate", json={"logs": logs}).status_code == 422
+
+
+def test_simulate_tolak_catatan_terbuka_lebih_dua_tahun_lalu():
+    r = client.post("/api/simulate", json={"logs": [{"start_time": "2020-01-01T00:00:00+00:00"}]})
+    assert r.status_code == 422
+
+
+def test_catatan_darah_tolak_tahun_mustahil():
+    from pydantic import ValidationError
+    from server import BloodLogCreate
+
+    BloodLogCreate(start_time="2026-01-01T00:00:00+00:00", color="black")  # sah
+    for start in ("1899-12-31T00:00:00+00:00", "9999-12-31T00:00:00+00:00"):
+        with pytest.raises(ValidationError):
+            BloodLogCreate(start_time=start, color="black")

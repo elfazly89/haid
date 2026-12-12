@@ -127,15 +127,24 @@ class PreviousHaidPeriod(BaseModel):
     end: str    # YYYY-MM-DD
 
 
+# Batas masukan yang masuk akal; di luar ini hampir pasti salah ketik (dan /simulate terbuka).
+MIN_TAHUN, MAX_TAHUN = 1900, 2100
+MAX_RENTANG = timedelta(days=2 * 366)  # satu catatan, dan seluruh kasus simulasi
+
+
 def _waktu(nilai: str) -> datetime:
     try:
-        return parse_dt(nilai)
-    except (ValueError, TypeError, AttributeError):
+        dt = parse_dt(nilai)
+    except (ValueError, TypeError, AttributeError, OverflowError):
         raise ValueError(f"Waktu tidak terbaca: {nilai!r}")
+    if not MIN_TAHUN <= dt.year <= MAX_TAHUN:
+        raise ValueError(f"Tahun harus {MIN_TAHUN}-{MAX_TAHUN}: {nilai!r}")
+    return dt
 
 
 class RentangWaktu(BaseModel):
-    """Menolak waktu yang tidak terbaca dan end_time sebelum start_time."""
+    """Menolak waktu yang tidak terbaca atau mustahil, end_time sebelum start_time,
+    dan catatan lebih dari dua tahun."""
 
     @model_validator(mode="after")
     def _cek_rentang(self):
@@ -145,6 +154,8 @@ class RentangWaktu(BaseModel):
         end_dt = _waktu(end) if end is not None else None
         if start_dt and end_dt and end_dt < start_dt:
             raise ValueError("end_time tidak boleh sebelum start_time")
+        if start_dt and end_dt and end_dt - start_dt > MAX_RENTANG:
+            raise ValueError("Satu catatan tidak boleh lebih dari dua tahun")
         return self
 
 
@@ -228,6 +239,16 @@ class SimulationRequest(BaseModel):
     kebiasaan_haid_hari: int = Field(DEFAULT_KEBIASAAN_HAID, ge=1, le=MAX_HAID_HARI)
     birth_date: Optional[str] = None
     tz_offset_menit: int = Field(0, ge=MIN_TZ_MENIT, le=MAX_TZ_MENIT)
+
+    @model_validator(mode="after")
+    def _cek_total_rentang(self):
+        if self.logs:
+            now = datetime.now(timezone.utc)
+            awal = min(parse_dt(l.start_time) for l in self.logs)
+            akhir = max(parse_dt(l.end_time) if l.end_time else max(now, parse_dt(l.start_time)) for l in self.logs)
+            if akhir - awal > MAX_RENTANG:
+                raise ValueError("Seluruh kasus simulasi tidak boleh lebih dari dua tahun")
+        return self
 
 
 class HijriAgeCheckRequest(BaseModel):
@@ -675,10 +696,7 @@ async def simulate(data: SimulationRequest):
 
     result = analyze_cycle(logs_dicts, user_context, now=now, saat=saat, tz_offset_menit=data.tz_offset_menit)
     if saat is not None:
-        # Kasus lampau: status di atas adalah keadaan hari terakhir darah, bukan hari ini.
-        result["instruksi"] = "Keterangan ini menggambarkan keadaan pada hari terakhir darah. " + result["instruksi"]
-        if result["current_status"] in ("HAID", "NIFAS"):
-            result["instruksi"] += " Bila darah sudah berhenti sejak itu, segera mandi wajib lalu kerjakan shalat."
+        result["instruksi"] = instruksi_lampau(result["current_status"], result["periods"])
 
     explanations = []
     for p in result.get("periods", []):
@@ -725,6 +743,39 @@ async def simulate(data: SimulationRequest):
 
     result["fiqh_explanations"] = explanations
     return result
+
+
+HUKUM_HARI_TERAKHIR = {
+    "HAID": "darah itu dihukumi haid, sehingga saat itu haram shalat dan puasa.",
+    "NIFAS": "darah itu dihukumi nifas, sehingga saat itu haram shalat dan puasa.",
+    "ISTIHADHOH": "darah itu dihukumi istihadhoh (darah penyakit), sehingga saat itu tetap wajib shalat "
+                  "dan puasa dengan berwudhu setiap masuk waktu shalat.",
+    "SUCI": "Anda dihukumi suci, sehingga saat itu wajib shalat dan puasa.",
+}
+
+
+def instruksi_lampau(status: str, periods: list[dict]) -> str:
+    """Instruksi kasus yang darahnya sudah berhenti: keadaan hari terakhir darah, lalu
+    apa yang dilakukan sekarang. Mandi wajib bila siklus terakhir memuat haid atau nifas,
+    walaupun hari terakhirnya istihadhoh."""
+    teks = "Keterangan ini menggambarkan keadaan pada hari terakhir darah: " + HUKUM_HARI_TERAKHIR.get(
+        status, HUKUM_HARI_TERAKHIR["SUCI"]
+    )
+    if periods:
+        # Siklus terakhir = segmen milik catatan yang sama dengan segmen yang berakhir paling akhir.
+        terakhir = max(periods, key=lambda p: parse_dt(p["end"]))
+        jenis = [j for j in ("HAID", "NIFAS") if any(
+            p["event_id"] == terakhir["event_id"] and p["classification"] == j for p in periods
+        )]
+    else:
+        jenis = []
+    if jenis:
+        nama = "/".join(j.lower() for j in jenis)
+        teks += (f" Bila darah sudah berhenti dan Anda belum mandi sejak {nama}nya selesai, "
+                 "wajib mandi wajib lalu kembali shalat dan puasa.")
+    else:
+        teks += " Bila darah sudah berhenti, tetap shalat dan puasa seperti biasa."
+    return teks
 
 
 # ============================================================

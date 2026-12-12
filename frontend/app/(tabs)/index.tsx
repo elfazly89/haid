@@ -37,6 +37,7 @@ export default function BerandaScreen() {
       setAnalysis(res.data);
     } catch (e) {
       console.warn(e);
+      setAnalysis(null); // hasil lama tidak boleh tampil sebagai status hari ini
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -60,24 +61,6 @@ export default function BerandaScreen() {
     );
   }
 
-  // Tanpa hasil dari server, layar tidak boleh menebak hukum (mis. menampilkan Suci/Wajib).
-  if (!analysis) {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centerLoader} testID="beranda-error">
-          <Ionicons name="cloud-offline-outline" size={40} color={colors.textSecondary} />
-          <Text style={styles.errorTitle}>Status belum bisa dimuat</Text>
-          <Text style={styles.errorText}>Periksa koneksi internet lalu coba lagi.</Text>
-          <TouchableOpacity testID="beranda-retry" style={styles.retryButton} onPress={() => { setLoading(true); load(); }}>
-            <Text style={styles.retryText}>Coba lagi</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  const status = analysis.current_status;
-  const statusColor = colors.status[status as keyof typeof colors.status];
   const today = format(new Date(), "EEEE, d MMMM yyyy", { locale: localeId });
 
   return (
@@ -118,11 +101,13 @@ export default function BerandaScreen() {
           <Text style={styles.date}>{today}</Text>
         </View>
 
+        {/* Tanpa hasil terbaru dari server, layar tidak menebak hukum (mis. Suci/Wajib). */}
+        {analysis ? (<>
         {/* Status Card - large */}
-        <View testID="status-card" style={[styles.statusCard, { backgroundColor: statusColor }]}>
+        <View testID="status-card" style={[styles.statusCard, { backgroundColor: colors.status[analysis.current_status as keyof typeof colors.status] }]}>
           <Text style={styles.statusLabel}>Status Hari Ini</Text>
           <Text testID="current-status-text" style={styles.statusText}>
-            {statusLabel[status]}
+            {statusLabel[analysis.current_status]}
           </Text>
           <View style={styles.statusDivider} />
           <Text style={styles.statusInstruksi}>{analysis?.instruksi}</Text>
@@ -166,7 +151,7 @@ export default function BerandaScreen() {
         )}
 
         {/* Reminder shalat banner if SUCI */}
-        {status === 'SUCI' && (
+        {analysis.current_status === 'SUCI' && (
           <View style={[styles.infoBanner, { backgroundColor: '#E8F0EC' }]} testID="reminder-shalat-banner">
             <Ionicons name="checkmark-circle" size={20} color={colors.status.SUCI} />
             <View style={{ flex: 1, marginLeft: 12 }}>
@@ -187,6 +172,17 @@ export default function BerandaScreen() {
             <Text style={styles.statLabel}>Total siklus tercatat</Text>
           </View>
         </View>
+
+        </>) : (
+          <View style={styles.errorCard} testID="beranda-error">
+            <Ionicons name="cloud-offline-outline" size={40} color={colors.textSecondary} />
+            <Text style={styles.errorTitle}>Status belum bisa dimuat</Text>
+            <Text style={styles.errorText}>Periksa koneksi internet lalu coba lagi.</Text>
+            <TouchableOpacity testID="beranda-retry" style={styles.retryButton} onPress={() => { setLoading(true); load(); }}>
+              <Text style={styles.retryText}>Coba lagi</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Cek Usia Hijriyah Action Card (New Feature!) */}
         <TouchableOpacity
@@ -254,7 +250,11 @@ export default function BerandaScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  centerLoader: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  centerLoader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  errorCard: {
+    backgroundColor: colors.surface, borderRadius: 24, padding: 24, marginBottom: 16,
+    alignItems: 'center', borderWidth: 1, borderColor: colors.border,
+  },
   errorTitle: { fontSize: 18, fontWeight: '600', color: colors.text, marginTop: 12 },
   errorText: { fontSize: 14, color: colors.textSecondary, marginTop: 6, textAlign: 'center' },
   retryButton: { backgroundColor: colors.primary, paddingVertical: 12, paddingHorizontal: 28, borderRadius: 24, marginTop: 16 },
