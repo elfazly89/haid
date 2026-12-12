@@ -125,6 +125,36 @@ def geser_waktu(grup: list[Rentang], mulai: datetime) -> list[Rentang]:
     return [(mulai, mulai + (b - a)) for a, b in grup]
 
 
+def jaga_suci(grup: list[list[Rentang]]) -> set[int]:
+    """Suci minimal 15 hari antara daur yang berurutan, ke arah kehati-hatian.
+
+    Kandidat yang berakhir kurang dari 15 hari sebelum kandidat paling awal daur
+    berikutnya dipendekkan, tidak kurang dari lama terpendek kandidat daur itu (24 jam
+    bagi yang lupa lamanya, lama yang diingat bagi yang ingat lamanya). Bila tidak bisa,
+    daur berikutnya tidak punya haid yakin: harinya ragu. Mengubah `grup`; mengembalikan
+    indeks daur yang tidak punya haid yakin. (Menunggu persetujuan ustadz/ustadzah.)
+    """
+    tidak_yakin: set[int] = set()
+    suci = timedelta(days=MIN_SUCI_HARI)
+    for i in range(len(grup) - 1):
+        g, berikut = grup[i], grup[i + 1]
+        if not g or not berikut:
+            continue
+        batas = min(a for a, _ in berikut) - suci
+        lama_min = min(b - a for a, b in g)
+        baru: list[Rentang] = []
+        for a, b in g:
+            if b > batas:
+                if batas - a >= lama_min:
+                    b = batas
+                else:
+                    tidak_yakin.add(i + 1)
+            if (a, b) not in baru:
+                baru.append((a, b))
+        grup[i] = baru
+    return tidak_yakin
+
+
 TYPE = "ihtiyath_haid", "ihtiyath_ragu", "ihtiyath_suci"
 
 
@@ -160,6 +190,7 @@ def menurut_ihtiyath(s: Siklus, p: Profil, kandidat: list[tuple[int, int]] | Non
                 g, pertama = geser(g, s.start), False
             grup.append(g)
             k += 1
+    tidak_yakin = jaga_suci(grup)
     semua = [x for g in grup for x in g]
 
     titik = {s.start, akhir}
@@ -174,7 +205,7 @@ def menurut_ihtiyath(s: Siklus, p: Profil, kandidat: list[tuple[int, int]] | Non
     def status_pada(t: datetime) -> Status:
         if kandidat is None:
             return Status.RAGU
-        if any(g and all(a <= t < b for a, b in g) for g in grup):
+        if any(g and i not in tidak_yakin and all(a <= t < b for a, b in g) for i, g in enumerate(grup)):
             return Status.HAID
         return Status.RAGU if any(a <= t < b for a, b in semua) else Status.SUCI
 

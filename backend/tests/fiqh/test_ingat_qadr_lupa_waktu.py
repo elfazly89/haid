@@ -107,3 +107,27 @@ def test_haid_yakin_tidak_masuk_statistik():
     h = evaluate([darah(1, 40)], profil(), now=d(50))
     assert rata_lama_haid(h.segmen, [], 7) == (7, 0)
     assert perkiraan_haid_berikutnya(h.segmen, [], d(50)) is None
+
+
+def test_lama_yang_diingat_tidak_bisa_dipendekkan_daur_berikutnya_ragu():
+    # Daur 20, haid 5 hari di hari 1-5, darah mulai hari ke-3: haid yakin 3-7. Haid daur
+    # berikutnya (hari 21-25) kurang 15 hari sesudahnya: tidak yakin, jadi ragu.
+    h = evaluate([darah(3, 30)], profil(daur_hari=20, jendela=(1, 5)), now=d(40))
+    st = {x.tanggal.day: x.status for x in h.hari}
+    assert [st[n] for n in range(3, 8)] == [HAID] * 5
+    assert [st[n] for n in range(21, 26)] == [RAGU] * 5
+
+
+def test_tanpa_jendela_darah_akhir_daur():
+    # Darah mulai hari ke-29: haid 29-33 dari awal darah; sesudahnya tidak ada haid yakin.
+    h = evaluate([darah(29, 70)], profil(jendela=None), now=d(80))
+    haid = [x.tanggal for x in h.hari if x.status == HAID]
+    assert haid == [date(2026, 1, 29) + timedelta(days=i) for i in range(5)]
+
+
+def test_satu_tanggal_wudhu_lalu_mandi_ditampilkan_mandi():
+    from fiqh.harian import ke_harian
+    from fiqh.types import Segmen
+    seg = [Segmen(d(1), d(1, 20), RAGU, "ihtiyath_ragu", "x", WUDHU, "e"),
+           Segmen(d(1, 20), d(2), RAGU, "ihtiyath_ragu", "x", MANDI, "e")]
+    assert [x.bersuci for x in ke_harian(seg, 0)] == [MANDI]

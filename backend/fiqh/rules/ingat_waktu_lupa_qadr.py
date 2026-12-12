@@ -17,7 +17,7 @@ class IngatWaktuLupaQadr:
         "(darahnya istihadhah), karena itu paling lama haid. Di antaranya hari ragu: mungkin haid, "
         "suci, atau berhenti, sehingga ia seperti haid dalam jima', menyentuh mushaf, dan membaca "
         "Al-Qur'an di luar shalat, seperti suci dalam shalat dan puasa, dan mandi untuk setiap "
-        "shalat fardhu. Pada hari pertama yang yakin suci sesudahnya, ia mandi sekali. Di waktu bersih di sela darah ia tidak mandi, kecuali sekali saat bersih dimulai. Haid tidak dihitung sebelum darah keluar: bila darah datang sesudah waktu haid yang mungkin dimulai, haid dihitung dari awal darah. Bila daurnya "
+        "shalat fardhu. Pada hari pertama yang yakin suci sesudahnya, ia mandi sekali. Di waktu bersih di sela darah ia tidak mandi, kecuali sekali saat bersih dimulai. Haid tidak dihitung sebelum darah keluar: bila darah datang sesudah waktu haid yang mungkin dimulai, haid dihitung dari awal darah. Bila karena itu suci sebelum haid daur berikutnya kurang dari 15 hari, haid ini dipendekkan (tidak kurang dari lama yang mungkin); bila tidak bisa, hari haid daur berikutnya dianggap ragu (usulan, menunggu persetujuan). Bila daurnya "
         "kurang dari 30 hari, haid paling lama dikurangi agar suci tetap 15 hari." + MENUNGGU_USTADZAH
     )
 

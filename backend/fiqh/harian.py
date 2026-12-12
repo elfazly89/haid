@@ -31,7 +31,10 @@ def ke_harian(segmen: list[Segmen], tz_offset_menit: int) -> list[Hari]:
         t, akhir = tgl(s.start), tgl(s.end - timedelta(microseconds=1))
         while t <= akhir:
             lama = terbaik.get(t)
-            if lama is None or PRIORITAS.index(s.status) < PRIORITAS.index(lama.status):
+            # Status sama: mandi didahulukan, agar kewajiban mandi tidak tertutup wudhu.
+            if lama is None or PRIORITAS.index(s.status) < PRIORITAS.index(lama.status) or (
+                s.status == lama.status and s.bersuci == Bersuci.MANDI != lama.bersuci
+            ):
                 terbaik[t] = s
             t += timedelta(days=1)
     if not terbaik:

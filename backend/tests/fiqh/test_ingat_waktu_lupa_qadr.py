@@ -64,3 +64,13 @@ def test_darah_mulai_malam_haid_yakin_24_jam():
         (HAID, d(1, 20), d(2, 20)), (RAGU, d(2, 20), d(16, 20)), (Status.ISTIHADHAH, d(16, 20), d(17))]
     # Ragu: mandi tiap fardhu; hari suci yakin pertama: mandi sekali, hari berikutnya wudhu.
     assert [s.bersuci for s in h.segmen[1:4]] == [MANDI, MANDI, Bersuci.WUDHU]
+
+
+def test_awal_terlambat_dipendekkan_agar_suci_15_hari():
+    # Darah mulai hari ke-10, haid daur berikutnya mulai hari ke-31: haid daur ini paling
+    # lama sampai hari ke-15, agar suci 15 hari sebelum hari ke-31.
+    h = evaluate([darah(10, 40)], profil(), now=d(50))
+    st = [(x.tanggal.day, x.status, x.bersuci) for x in h.hari]
+    assert [x[1] for x in st[:22]] == [HAID] + [RAGU] * 5 + [Status.ISTIHADHAH] * 15 + [HAID]
+    assert st[6] == (16, Status.ISTIHADHAH, MANDI) and st[7][2] == Bersuci.WUDHU
+    assert st[21][0] == 31

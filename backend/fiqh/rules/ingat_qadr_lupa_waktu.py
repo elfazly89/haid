@@ -17,7 +17,7 @@ class IngatQadrLupaWaktu:
         "Hari yang mungkin haid dan mungkin suci adalah hari ragu: seperti haid dalam jima', menyentuh "
         "mushaf, dan membaca Al-Qur'an di luar shalat; seperti suci dalam shalat dan puasa. Pada hari "
         "ragu yang haidnya mungkin sudah berhenti, ia mandi untuk setiap shalat fardhu; selain itu "
-        "cukup wudhu. Pada hari pertama yang yakin suci sesudahnya, ia mandi sekali. Di waktu bersih di sela darah ia tidak mandi, kecuali sekali saat bersih dimulai. Haid tidak dihitung sebelum darah keluar: bila darah datang sesudah waktu haid yang mungkin dimulai, haid dihitung dari awal darah. "
+        "cukup wudhu. Pada hari pertama yang yakin suci sesudahnya, ia mandi sekali. Di waktu bersih di sela darah ia tidak mandi, kecuali sekali saat bersih dimulai. Haid tidak dihitung sebelum darah keluar: bila darah datang sesudah waktu haid yang mungkin dimulai, haid dihitung dari awal darah. Bila karena itu suci sebelum haid daur berikutnya kurang dari 15 hari, haid ini dipendekkan (tidak kurang dari lama yang mungkin); bila tidak bisa, hari haid daur berikutnya dianggap ragu (usulan, menunggu persetujuan). "
         "Contoh: haid lima hari di sepuluh hari pertama bulan dan hari pertama yakin suci: hari ke-6 "
         "haid yakin, hari ke-2 sampai ke-5 ragu (wudhu), hari ke-7 sampai ke-10 ragu (mandi), "
         "selebihnya suci." + MENUNGGU_USTADZAH
