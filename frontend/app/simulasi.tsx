@@ -31,12 +31,7 @@ import { id as localeId } from 'date-fns/locale';
 
 import { api } from '../src/api';
 import { colors, statusLabel, bloodColorLabel } from '../src/theme';
-import {
-  BloodColor,
-  SimulationRange,
-  SimulationResult,
-  calculateLocalSimulationFromRanges,
-} from '../src/fiqhSimulation';
+import { BloodColor, SimulationRange, SimulationResult } from '../src/fiqhTypes';
 
 const AVAILABLE_COLORS: BloodColor[] = ['dark_red', 'black', 'brown', 'yellow', 'spotting'];
 
@@ -254,13 +249,11 @@ export default function SimulasiScreen() {
         dayClassification: dayClassMap,
       });
     } catch (e) {
-      console.warn('Backend API /simulate unavailable, falling back to local calculation:', e);
-      const localResult = calculateLocalSimulationFromRanges(
-        finalRanges,
-        hasHistory,
-        kebiasaanHari
-      );
-      setResult(localResult);
+      console.warn('Backend API /simulate unavailable:', e);
+      setResult(null);
+      const msg = 'Simulasi butuh koneksi ke server. Periksa internet lalu coba lagi.';
+      if (Platform.OS === 'web') window.alert(msg);
+      else Alert.alert('Peringatan', msg);
     } finally {
       setCalculating(false);
     }

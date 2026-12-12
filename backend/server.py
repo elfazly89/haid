@@ -24,7 +24,8 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 
 from fiqh.constants import MAX_HAID_HARI
 from fiqh.engine import evaluate
-from fiqh.types import Episode, Profil, Status
+from fiqh.types import Episode, Profil
+from stats import perkiraan_haid_berikutnya, rata_lama_haid
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base, relationship
@@ -342,42 +343,29 @@ def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) 
     if now is None:
         now = datetime.now(timezone.utc)
 
-    # Pre-compute haid_durations from user's previous_haid_periods (riwayat manual)
-    prev_periods = user.get("previous_haid_periods") or []
-    prev_haid_durations: List[float] = []
-    last_prev_start: Optional[datetime] = None
-    for p in prev_periods:
+    # Riwayat manual (previous_haid_periods) untuk statistik dan perkiraan
+    riwayat = []
+    for p in user.get("previous_haid_periods") or []:
         try:
-            s = datetime.fromisoformat(p["start"]).replace(tzinfo=timezone.utc)
-            e = datetime.fromisoformat(p["end"]).replace(tzinfo=timezone.utc)
-            dur = (e - s).total_seconds() / 86400 + 1  # inclusive
-            if dur > 0:
-                prev_haid_durations.append(dur)
-            if last_prev_start is None or s > last_prev_start:
-                last_prev_start = s
+            riwayat.append((
+                datetime.fromisoformat(p["start"]).replace(tzinfo=timezone.utc),
+                datetime.fromisoformat(p["end"]).replace(tzinfo=timezone.utc),
+            ))
         except Exception:
             pass
+    cadangan = user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID)
 
     if not logs:
-        avg = (
-            sum(prev_haid_durations) / len(prev_haid_durations)
-            if prev_haid_durations
-            else user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID)
-        )
-        # Estimasi haid berikutnya dari prev_periods (siklus 28 hari)
-        next_est = None
-        if last_prev_start is not None:
-            cand = last_prev_start + timedelta(days=28)
-            if cand >= now:
-                next_est = to_iso(cand)
+        avg, jumlah = rata_lama_haid([], riwayat, cadangan)
+        next_est = perkiraan_haid_berikutnya([], riwayat, now)
         return {
             "current_status": "SUCI",
             "current_event_id": None,
             "ibadah": {"shalat": "wajib", "puasa": "wajib"},
             "instruksi": "Belum ada catatan darah. Anda dalam keadaan suci.",
-            "next_haid_estimate": next_est,
+            "next_haid_estimate": to_iso(next_est) if next_est else None,
             "periods": [],
-            "stats": {"avg_haid_days": round(avg, 1), "total_cycles": len(prev_haid_durations)},
+            "stats": {"avg_haid_days": round(avg, 1), "total_cycles": jumlah},
         }
 
     hasil = evaluate([log_ke_episode(l) for l in logs], user_ke_profil(user), now)
@@ -390,12 +378,6 @@ def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) 
             "event_id": s.event_id,
         }
         for s in hasil.segmen
-    ]
-    # Statistik: haid yang sudah tetap (bukan yang masih berjalan)
-    haid_durations = [
-        (s.end - s.start).total_seconds() / 86400
-        for s in hasil.segmen
-        if s.status == Status.HAID and s.type != "haid_aktif"
     ]
 
     # Determine current status from latest period
@@ -415,30 +397,24 @@ def analyze_cycle(logs: List[dict], user: dict, now: Optional[datetime] = None) 
     # Ibadah & instruksi
     ibadah, instruksi = get_ibadah_instruksi(current_status, current_period_end, now)
 
-    # Next haid estimate: from logs first, else from prev_periods
-    next_haid = estimate_next_haid(periods, user)
-    if not next_haid and last_prev_start is not None:
-        cand = last_prev_start + timedelta(days=28)
-        if cand >= now:
-            next_haid = to_iso(cand)
-
-    all_durations = haid_durations + prev_haid_durations
-    avg_haid = (
-        sum(all_durations) / len(all_durations)
-        if all_durations
-        else user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID)
+    # Perkiraan dari log dibandingkan dengan jam sistem (bisa beda dari `now` di /simulate),
+    # cadangan riwayat dibandingkan dengan `now`.
+    next_haid = (
+        perkiraan_haid_berikutnya(hasil.segmen, [], datetime.now(timezone.utc))
+        or perkiraan_haid_berikutnya([], riwayat, now)
     )
+    avg_haid, jumlah = rata_lama_haid(hasil.segmen, riwayat, cadangan)
 
     return {
         "current_status": current_status,
         "current_event_id": current_event_id,
         "ibadah": ibadah,
         "instruksi": instruksi,
-        "next_haid_estimate": next_haid,
+        "next_haid_estimate": to_iso(next_haid) if next_haid else None,
         "periods": periods,
         "stats": {
             "avg_haid_days": round(avg_haid, 1),
-            "total_cycles": len(all_durations),
+            "total_cycles": jumlah,
         }
     }
 
@@ -463,17 +439,6 @@ def get_ibadah_instruksi(status_now: str, period_end: Optional[datetime], now: d
         {"shalat": "wajib", "puasa": "wajib"},
         "Anda sedang dalam keadaan suci. Wajib menunaikan shalat & puasa seperti biasa."
     )
-
-
-def estimate_next_haid(periods: list, user: dict) -> Optional[str]:
-    haid_periods = [p for p in periods if p["classification"] == "HAID" and p["type"] != "haid_aktif"]
-    if not haid_periods:
-        return None
-    last = haid_periods[-1]
-    next_start = parse_dt(last["start"]) + timedelta(days=28)
-    if next_start < datetime.now(timezone.utc):
-        return None
-    return to_iso(next_start)
 
 
 # ============================================================
