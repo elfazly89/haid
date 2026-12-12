@@ -770,7 +770,7 @@
       "shalat": "wajib",
       "puasa": "wajib"
     },
-    "instruksi": "Anda sedang dalam keadaan suci. Wajib menunaikan shalat & puasa seperti biasa.",
+    "instruksi": "Anda dalam keadaan suci: wajib shalat dan puasa. Bila Anda belum mandi sejak haidnya selesai, wajib mandi wajib lalu kembali shalat dan puasa. (Teks menunggu persetujuan ustadz/ustadzah.)",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",

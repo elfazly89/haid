@@ -178,13 +178,13 @@ export default function BerandaScreen() {
           </View>
         )}
 
-        {/* Reminder shalat banner if SUCI */}
+        {/* Reminder shalat banner if SUCI: isi dari backend (mis. pengingat mandi wajib sesudah haid) */}
         {analysis.current_status === 'SUCI' && (
           <View style={[styles.infoBanner, { backgroundColor: '#E8F0EC' }]} testID="reminder-shalat-banner">
             <Ionicons name="checkmark-circle" size={20} color={colors.status.SUCI} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={styles.bannerTitle}>Jangan lupa shalat 5 waktu</Text>
-              <Text style={styles.bannerText}>Anda dalam keadaan suci, tunaikan shalat tepat waktu.</Text>
+              <Text style={styles.bannerText}>{analysis.instruksi}</Text>
             </View>
           </View>
         )}

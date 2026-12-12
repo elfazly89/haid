@@ -595,17 +595,26 @@ MANDI_SEKALI = (
 
 
 def instruksi_sesudah_darah(periods: list[dict], saat: datetime) -> Optional[str]:
-    """Suci sesudah darah di masa ragu berhenti: haid mungkin baru berhenti, ingatkan mandi bila belum.
+    """Suci sesudah darah berhenti: ingatkan mandi bila belum.
 
+    Segmen yang berakhir paling akhir haid atau nifas: mandi wajib (seperti instruksi_lampau).
+    Siklus terakhir memuat hari ragu: haid mungkin baru berhenti, mandi sekali.
     Berlaku sampai 15 hari sesudah darah berhenti; sesudah itu dianggap sudah tahu.
-    None bila siklus terakhir tidak memuat hari ragu (haid dan nifas biasa: teks lama, lihat golden).
+    None bila tidak ada keduanya (teks suci biasa).
     """
     selesai = [p for p in periods if parse_dt(p["end"]) <= saat]
     if not selesai:
         return None
-    terakhir = max(selesai, key=lambda p: parse_dt(p["end"]))
-    if saat - parse_dt(terakhir["end"]) >= timedelta(days=MIN_SUCI_HARI):
+    akhir = max(parse_dt(p["end"]) for p in selesai)
+    if saat - akhir >= timedelta(days=MIN_SUCI_HARI):
         return None
+    # Bila beberapa segmen berakhir bersamaan, haid/nifas didahulukan (urutan PRIORITAS).
+    terakhir = min((p for p in selesai if parse_dt(p["end"]) == akhir),
+                   key=lambda p: [s.value for s in PRIORITAS].index(p["classification"]))
+    if terakhir["classification"] in ("HAID", "NIFAS"):
+        nama = terakhir["classification"].lower()
+        return (f"Anda dalam keadaan suci: wajib shalat dan puasa. Bila Anda belum mandi sejak {nama}nya "
+                "selesai, wajib mandi wajib lalu kembali shalat dan puasa." + MENUNGGU_USTADZAH)
     jenis = {p["classification"] for p in periods if p["event_id"] == terakhir["event_id"]}
     if "RAGU" in jenis:
         return ("Anda dalam keadaan suci: wajib shalat dan puasa. Darah berhenti sesudah hari ragu, jadi haid "

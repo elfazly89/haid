@@ -29,11 +29,11 @@ Cara membaca: "hari 1" adalah hari pertama kasus itu. "Ragu" berarti mungkin hai
 
 ### A. Hukum yang SALAH hari ini (bukan sekadar khilaf)
 
-Empat hal ini perlu diperbaiki, sebaiknya sebelum rilis.
+A2-A4 perlu diperbaiki, sebaiknya sebelum rilis. A1 sudah diperbaiki dan tinggal menunggu persetujuan kalimatnya.
 
 | No | Kasus dan contoh | Yang dilakukan aplikasi sekarang | Yang perlu diputuskan |
 |---|---|---|---|
-| A1 | **Haid atau nifas biasa selesai.** Darah hari 1-7, lalu dicatat berhenti. | Beranda menulis "Anda sedang dalam keadaan suci. Wajib menunaikan shalat & puasa seperti biasa." **Tidak menyuruh mandi wajib.** (Mandi hanya disebut saat darah masih keluar, di keterangan hari haid pada kalender, dan di simulasi.) | Setujui kalimat pengingat mandi wajib sesudah haid/nifas berhenti. |
+| A1 | **Haid atau nifas biasa selesai.** Darah hari 1-7, lalu dicatat berhenti. | Sudah diperbaiki: selama 15 hari sesudah darah berhenti, bila darah terakhir dihukumi haid atau nifas, Beranda menulis "Anda dalam keadaan suci: wajib shalat dan puasa. Bila Anda belum mandi sejak haidnya selesai, wajib mandi wajib lalu kembali shalat dan puasa." (Yang menentukan hanya darah terakhir: bila sesudah haid ada darah istihadhah, pengingat ini tidak muncul.) | Setujui kalimat pengingat mandi wajib sesudah haid/nifas berhenti, dan batas 15 harinya. |
 | A2 | **Darah tiga tingkat.** Hitam hari 1-5, merah tua hari 6-10, coklat hari 11-25. Menurut Mughni 1/286 hitam dan merah (10 hari) sama-sama haid. | Hanya warna terkuat yang dianggap kuat: haid hari 1-5 saja. Hari 6-10 disuruh shalat. | Benarkan bacaan kitabnya dan syaratnya, lalu diperbaiki. |
 | A3 | **Darah lemah diapit dua darah kuat.** Hitam hari 1-7, merah tua hari 8-14, hitam hari 15-21. Hitam dan merah pertama tidak lebih dari 15 hari, sehingga hari 1-14 semestinya haid. | Menganggap tidak bisa membedakan: haid **hanya hari 1** (pemula). Hari 2-21 disuruh shalat. | Benarkan hukum pola ini, lalu diperbaiki. |
 | A4 | **Darah ternyata bukan haid.** (a) Darah 10 jam lalu berhenti. (b) Darah pertama terus keluar sampai lewat 15 hari, sehingga haidnya (pemula, satu warna) hanya hari 1. | Selama masih keluar (sampai 24 jam, atau sampai hari 15): haid, dilarang shalat. Sesudahnya (a) dan hari 2-15 pada (b) berubah menjadi istihadhah, tetapi **tidak disebut qadha** shalat yang ditinggalkan. | Setujui kalimat pengingat qadha, lalu ditambahkan. |
