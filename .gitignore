@@ -13,3 +13,9 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Cache dan data tes
+.metro-cache/
+__pycache__/
+*.pyc
+test.db
