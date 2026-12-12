@@ -1,5 +1,6 @@
 import random
 from datetime import timedelta
+from itertools import permutations
 
 import pytest
 
@@ -173,3 +174,25 @@ def test_hasil_tidak_bergantung_urutan_masukan():
 def test_gabungan_dengan_catatan_terbuka_tidak_melupakan_akhir_tertutup():
     s, = susun_siklus([darah(1, 10), darah(3, None), darah(5, 6)], now=d(30))
     assert s.end == d(11) and jam_keluar(s) == 10 * 24 and not s.masih_keluar
+
+
+def _semua_urutan(catatan, now):
+    return [susun_siklus(list(p), now=now) for p in permutations(catatan)]
+
+
+def test_sisa_belahan_tidak_mengalahkan_catatan_yang_mulai_di_titik_itu():
+    catatan = [darah(1, 10, "black"), darah(3, 4, "spotting"), darah(5, 20, "red")]
+    for s, in _semua_urutan(catatan, d(40)):
+        assert [(e.color, e.start, e.end) for e in s.episodes] == [
+            ("black", d(1), d(3)),
+            ("spotting", d(3), d(5)),
+            ("red", d(5), d(21)),
+        ]
+
+
+def test_sisa_belahan_tidak_menjadi_siklus_haid_di_dalam_nifas():
+    catatan = [darah(1, 10, "black"), darah(3, 4, "spotting"), darah(5, 20, jenis="melahirkan")]
+    for siklus in _semua_urutan(catatan, d(40)):
+        haid, nifas = siklus
+        assert (haid.jenis, nifas.jenis) == ("haid", "nifas")
+        assert haid.end == nifas.start == d(5) and nifas.end == d(21)

@@ -91,7 +91,7 @@ def _rapikan(episodes: list[Episode]) -> list[Episode]:
                         continue
                     if ep.end is not None and ep.end < lama.end:
                         # sisa catatan lama diproses lagi setelah catatan di dalamnya
-                        insort_left(antrean, replace(lama, start=ep.end), key=_urutan)
+                        insort_left(antrean, replace(lama, start=ep.end), key=lambda e: e.start)
                 hasil[-1] = replace(lama, end=ep.start)
             if hasil[-1] is not asli and hasil[-1].end is not None and hasil[-1].end <= hasil[-1].start:
                 hasil.pop()  # dipotong sampai habis
