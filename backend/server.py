@@ -25,9 +25,10 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 
 from fiqh.constants import MAX_HAID_HARI, MIN_SUCI_HARI
 from fiqh.engine import evaluate
+from fiqh.harian import PRIORITAS
 from fiqh.ihtiyath import MIN_DAUR_HARI
 from fiqh.rules import MENUNGGU_USTADZAH
-from fiqh.types import INGATAN, Episode, Profil
+from fiqh.types import INGATAN, Bersuci, Episode, Profil
 from fiqh.usia import sebelum_usia_haid, tanggal_boleh_haid, tanggal_genap_9_hijriyah
 from stats import perkiraan_haid_berikutnya, rata_lama_haid, ringkas_siklus
 
@@ -529,15 +530,16 @@ def analyze_cycle(
     current_period_end = None
     current_bersuci = None
 
-    for p, seg in zip(periods, hasil.segmen):
-        ps = parse_dt(p["start"])
-        pe = parse_dt(p["end"])
-        if ps <= saat <= pe:
-            current_status = p["classification"]
-            current_event_id = p.get("event_id")
-            current_period_end = pe
-            current_bersuci = seg.bersuci.value
-            break
+    # Bila beberapa segmen memuat saat ini (misalnya catatan lama yang tidak dihentikan),
+    # pilih dengan urutan yang sama seperti `days`, agar Beranda tidak berbeda dari kalender.
+    memuat = [(p, seg) for p, seg in zip(periods, hasil.segmen)
+              if parse_dt(p["start"]) <= saat <= parse_dt(p["end"])]
+    if memuat:
+        p, seg = min(memuat, key=lambda x: (PRIORITAS.index(x[1].status), x[1].bersuci != Bersuci.MANDI))
+        current_status = p["classification"]
+        current_event_id = p.get("event_id")
+        current_period_end = parse_dt(p["end"])
+        current_bersuci = seg.bersuci.value
 
     # Ibadah & instruksi
     ibadah, instruksi = get_ibadah_instruksi(current_status, current_period_end, now, current_bersuci)

@@ -22,6 +22,7 @@ type Analysis = {
   stats: { avg_haid_days: number; total_cycles: number };
   periods: any[];
   days: FiqhDay[];
+  data_kurang?: string[];
 };
 
 export default function BerandaScreen() {
@@ -138,6 +139,20 @@ export default function BerandaScreen() {
             </Text>
           </View>
         </View>
+
+        {/* Catatan lama yang tidak dihentikan ikut dihitung sampai catatan berikutnya */}
+        {analysis.data_kurang?.includes('catatan_tidak_ditutup') && (
+          <View style={[styles.infoBanner, { backgroundColor: colors.danger + '20' }]} testID="catatan-tidak-ditutup-banner">
+            <Ionicons name="alert-circle" size={20} color={colors.danger} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.bannerTitle}>Ada catatan darah yang belum dihentikan</Text>
+              <Text style={styles.bannerText}>
+                Catatan lama yang belum dihentikan dihitung terus keluar sampai catatan berikutnya. Isi waktu
+                darah berhenti agar hukumnya tepat.
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* Next haid estimate */}
         {analysis?.next_haid_estimate && (
