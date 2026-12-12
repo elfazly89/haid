@@ -37,6 +37,20 @@ def test_riwayat_sesudah_batas_dan_yang_tidak_sah_diabaikan():
     assert adat_terakhir(p, sebelum=d(1)) == Adat(4, 26, None)
 
 
+def test_satu_haid_suci_dari_jarak_teramati_sampai_darah():
+    # Mughni 1/287; Majmu' 2/426: suci yang mendahului darah menjadi adat suci.
+    p = Profil(riwayat=((d(1), d(6)),))
+    assert adat_terakhir(p, sebelum=d(21)) == Adat(5, 15, d(1))
+    assert adat_terakhir(p, sebelum=d(10)) == Adat(5, 25, None)  # belum 15 hari: cadangan
+
+
+def test_riwayat_manual_dan_log_yang_tumpang_tindih_satu_haid():
+    manual, log = (d(31), d(36)), (d(31, 6), d(36, 3))
+    a = adat_terakhir(Profil(riwayat=((d(1), d(6)), manual, log)))
+    assert a.mulai == d(31, 6) and a.haid_hari == (d(36, 3) - d(31, 6)) / timedelta(days=1)
+    assert a.suci_hari == (d(31, 6) - d(6)) / timedelta(days=1)
+
+
 def test_suci_kurang_15_hari_tidak_dipakai():
     p = Profil(riwayat=((d(-20), d(-15)), (d(-5), d(0))))
     assert adat_terakhir(p) == Adat(5, 25, None)
@@ -52,21 +66,37 @@ def test_riwayat_5_hari_lalu_darah_20_hari_haid_5_hari():
     ]
 
 
-def test_mubtadaah_70_hari_haid_tiap_30_hari():
-    h = evaluate([darah(1, 70)], Profil(), now=d(80))
+def test_mubtadaah_70_hari_masih_keluar_haid_tiap_30_hari():
+    h = evaluate([darah(1, None)], Profil(), now=d(71))
     assert haid(h) == [(d(1), d(2)), (d(31), d(32)), (d(61), d(62))]
     assert [(s.status, s.start, s.end) for s in h.segmen if s.status == Status.ISTIHADHAH] == [
         (Status.ISTIHADHAH, d(2), d(31)), (Status.ISTIHADHAH, d(32), d(61)), (Status.ISTIHADHAH, d(62), d(71))]
 
 
+def test_mubtadaah_70_hari_berhenti_daur_terakhir_seluruhnya_haid():
+    # Mughni 1/289: mubtada'ah dan mu'tadah yang sembuh dalam satu daur sebelum lewat 15 hari,
+    # seluruh darah daur itu haid.
+    h = evaluate([darah(1, 70)], Profil(), now=d(80))
+    assert haid(h) == [(d(1), d(2)), (d(31), d(32)), (d(61), d(71))]
+    assert h.segmen[-1].type == "haid_selesai"
+
+
 def test_mutadah_7_23_darah_70_hari():
-    h = evaluate([darah(1, 70)], Profil(pernah_haid=True, adat_haid_hari=7), now=d(80))
+    p = Profil(pernah_haid=True, adat_haid_hari=7)
+    h = evaluate([darah(1, 70)], p, now=d(80))
+    assert haid(h) == [(d(1), d(8)), (d(31), d(38)), (d(61), d(71))]
+    h = evaluate([darah(1, None)], p, now=d(71))
+    assert haid(h) == [(d(1), d(8)), (d(31), d(38)), (d(61), d(68))]
+
+
+def test_daur_berikutnya_lewat_15_hari_kembali_ke_adat():
+    h = evaluate([darah(1, 80)], Profil(pernah_haid=True, adat_haid_hari=7), now=d(90))
     assert haid(h) == [(d(1), d(8)), (d(31), d(38)), (d(61), d(68))]
 
 
 def test_mutadah_7_23_dari_riwayat():
     p = Profil(riwayat=((d(-59), d(-52)), (d(-29), d(-22))))
-    h = evaluate([darah(1, 70)], p, now=d(80))
+    h = evaluate([darah(1, None)], p, now=d(71))
     assert haid(h) == [(d(1), d(8)), (d(31), d(38)), (d(61), d(68))]
 
 
@@ -126,13 +156,14 @@ def test_haid_terakhir_di_log_menjadi_adat_dan_jaraknya_menjadi_suci():
     # haid 4 hari (1-4), suci 26 hari, haid 4 hari (31-34), lalu darah 40 hari dari 61
     eps = [darah(1, 4), darah(31, 34), darah(61, 100)]
     h = evaluate(eps, Profil(adat_haid_hari=7), now=d(110))
-    assert haid(h)[2:] == [(d(61), d(65)), (d(91), d(95))]
+    assert haid(h)[2:] == [(d(61), d(65)), (d(91), d(101))]  # daur terakhir berhenti: seluruhnya haid
 
 
-def test_haid_mubtadaah_bukan_adat():
-    # Sehari semalam mubtada'ah hanya kepastian, bukan haid yang terlihat; adat dari profil.
+def test_haid_mubtadaah_bukan_adat_ia_tetap_mubtadaah():
+    # Sehari semalam mubtada'ah hanya kepastian, bukan haid yang terlihat: belum punya adat.
     h = evaluate([darah(1, 20), darah(40, 59)], Profil(adat_haid_hari=4), now=d(70))
-    assert haid(h)[1] == (d(40), d(44))
+    assert haid(h)[1] == (d(40), d(41))
+    assert h.segmen[-1].rule_id == "mubtadaah_ghairu_mumayyizah"
 
 
 def test_daur_terakhir_kurang_24_jam_bukan_haid():
@@ -180,10 +211,19 @@ def test_darah_pertama_kurang_24_jam_tidak_menuntut_sisa_suci():
 
 
 def test_sisa_suci_lalu_darah_terus_kembali_ke_adat():
-    # Majmu' 2/426 (asahh): sehari istihadhah menyempurnakan suci, lalu 5 hari haid.
-    h = evaluate([darah(1, 5), darah(20, 50)], Profil(), now=d(60))
+    # Majmu' 2/426 (asahh): sehari istihadhah menyempurnakan suci, 5 hari haid, suci 15, daur 20.
+    h = evaluate([darah(1, 5), darah(20, None)], Profil(), now=d(51))
     assert [(s.type, s.start, s.end) for s in h.segmen][:3] == [
         ("haid_selesai", d(1), d(6)), ("sisa_suci", d(20), d(21)), ("mutadah", d(21), d(26))]
+    assert haid(h) == [(d(1), d(6)), (d(21), d(26)), (d(41), d(46))]
+
+
+def test_sisa_suci_tidak_melabeli_hari_bersih():
+    setengah = darah(20, 20)
+    setengah = setengah.__class__("s", d(20), d(20, 12), "dark_red", "haid")
+    h = evaluate([darah(1, 5), setengah, darah(23, 27)], Profil(), now=d(40))
+    assert [(s.type, s.start, s.end) for s in h.segmen] == [
+        ("haid_selesai", d(1), d(6)), ("sisa_suci", d(20), d(20, 12)), ("haid_selesai", d(23), d(28))]
 
 
 def test_sisa_suci_tidak_berlaku_untuk_nifas():
@@ -198,7 +238,7 @@ def test_sisa_suci_selama_darah_masih_keluar():
 
 
 def test_satu_daur_berarti_satu_haid_untuk_statistik():
-    h = evaluate([darah(1, 70)], Profil(pernah_haid=True, adat_haid_hari=7), now=d(80))
+    h = evaluate([darah(1, None)], Profil(pernah_haid=True, adat_haid_hari=7), now=d(71))
     assert all(s.end - s.start == timedelta(days=7) for s in h.segmen if s.status == Status.HAID)
 
 

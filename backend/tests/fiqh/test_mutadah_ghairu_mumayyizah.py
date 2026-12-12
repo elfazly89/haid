@@ -21,7 +21,8 @@ def test_haid_sah_di_siklus_sebelumnya_menjadikan_mutadah():
     ]
 
 
-def test_haid_mubtadaah_sebelumnya_juga_menjadikan_mutadah():
+def test_haid_mubtadaah_sebelumnya_tidak_menjadikan_mutadah():
+    # Sehari semalam mubtada'ah bukan haid yang terlihat; ia tetap mubtada'ah.
     h = evaluate([darah(1, 20), darah(40, 59)], Profil(adat_haid_hari=4), now=d(70))
-    assert [s.type for s in h.segmen] == ["mubtadaah", "lewat_15hari", "mutadah", "lewat_15hari"]
-    assert h.segmen[2].end == d(44)
+    assert [s.type for s in h.segmen] == ["mubtadaah", "lewat_15hari", "mubtadaah", "lewat_15hari"]
+    assert h.segmen[2].end == d(41)

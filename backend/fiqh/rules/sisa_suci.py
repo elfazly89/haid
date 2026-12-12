@@ -25,18 +25,21 @@ class SisaSuci:
     )
 
     def potong(self, s: Siklus, suci_sampai: datetime) -> tuple[list[Segmen], Siklus | None]:
-        """Istihadhah [awal siklus, suci_sampai); sisanya siklus baru, atau None bila habis."""
+        """Istihadhah dari awal siklus sampai darah terakhir sebelum suci_sampai; darah
+        sesudahnya siklus baru yang mulai pada darah pertamanya, atau None bila habis.
+        Hari bersih di antaranya tidak diberi hukum."""
         akhir = akhir_darah(s)
-        seg = [Segmen(s.start, min(suci_sampai, akhir), Status.ISTIHADHAH, "sisa_suci", ID,
+        akhir_sisa = max(min(e.end or akhir, suci_sampai) for e in s.episodes if e.start < suci_sampai)
+        seg = [Segmen(s.start, akhir_sisa, Status.ISTIHADHAH, "sisa_suci", ID,
                       Bersuci.WUDHU, s.episodes[0].id)]
         sisa = tuple(
             replace(e, start=max(e.start, suci_sampai))
             for e in s.episodes
-            if e.end is None or e.end > suci_sampai
+            if (e.end or akhir) > suci_sampai
         )
         if not sisa or akhir <= suci_sampai:
             return seg, None
-        return seg, replace(s, episodes=sisa, start=suci_sampai)
+        return seg, replace(s, episodes=sisa, start=min(e.start for e in sisa))
 
 
 ATURAN = SisaSuci()

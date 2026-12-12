@@ -27,13 +27,19 @@ def lewat_15_hari(s: Siklus) -> bool:
 
 
 def menurut_adat(s: Siklus, adat: Adat, type: str, rule_id: str) -> list[Segmen]:
-    """Haid menurut adat di setiap daur; darah di luarnya istihadhah, urut waktu."""
+    """Haid menurut adat di setiap daur; darah di luarnya istihadhah, urut waktu.
+
+    Daur sesudah yang pertama yang darahnya berhenti dalam 15 hari bertipe haid_selesai:
+    haid yang terlihat, bukan pengembalian ke adat.
+    """
     hasil = []
     awal = s.start
-    for a, b in haid_tiap_daur(adat, s.start, akhir_darah(s)):
+    akhir = akhir_darah(s)
+    for i, (a, b) in enumerate(haid_tiap_daur(adat, s.start, akhir, berhenti=not s.masih_keluar)):
         if awal < a:
             hasil.append(segmen(awal, a, Status.ISTIHADHAH, "lewat_15hari", rule_id, s))
-        hasil.append(segmen(a, b, Status.HAID, type, rule_id, s))
+        selesai = i > 0 and b == akhir and not s.masih_keluar
+        hasil.append(segmen(a, b, Status.HAID, "haid_selesai" if selesai else type, rule_id, s))
         awal = b
     if awal < akhir_darah(s):
         hasil.append(segmen(awal, akhir_darah(s), Status.ISTIHADHAH, "lewat_15hari", rule_id, s))

@@ -54,7 +54,9 @@ def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
         # Haid yang masih berjalan belum menjadi kebiasaan.
         haid = [x for x in hasil if x.status == Status.HAID and x.type != "haid_aktif"]
         if haid:
-            profil = replace(profil, pernah_haid=True, riwayat=profil.riwayat + tuple(
-                (x.start, x.end) for x in haid if x.type in MEMBENTUK_ADAT))
             suci_sampai = max(x.end for x in haid) + timedelta(days=MIN_SUCI_HARI)
+        # Hanya haid yang terlihat menjadikannya mu'tadah; sehari semalam mubtada'ah tidak.
+        terlihat = tuple((x.start, x.end) for x in haid if x.type in MEMBENTUK_ADAT)
+        if terlihat:
+            profil = replace(profil, pernah_haid=True, riwayat=profil.riwayat + terlihat)
     return Hasil(segmen, penjelasan, rujukan, data_kurang, ke_harian(segmen, profil.tz_offset_menit))

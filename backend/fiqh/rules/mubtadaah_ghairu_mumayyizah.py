@@ -9,11 +9,12 @@ ID = "mubtadaah_ghairu_mumayyizah"
 
 class MubtadaahGhairuMumayyizah:
     id = ID
-    rujukan = (mughni("1/286", 202),)
+    rujukan = (mughni("1/286", 202), mughni("1/289", 205))
     penjelasan = (
         "Perempuan yang baru pertama haid, darahnya lewat 15 hari dan tidak bisa dibedakan "
         "kuat-lemahnya (atau syarat tamyiznya tidak terpenuhi): haidnya sehari semalam dari awal darah, sisanya istihadhah. "
         "Sucinya 29 hari, sehingga bila darah terus keluar, sehari semalam di awal setiap 30 hari haid."
+        " Bila di daur berikutnya darah berhenti sebelum lewat 15 hari dari awal daur itu, seluruh darah daur itu haid."
         + MENUNGGU_USTADZAH
     )
 

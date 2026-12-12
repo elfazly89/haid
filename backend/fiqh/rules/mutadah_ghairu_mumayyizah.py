@@ -9,14 +9,15 @@ ID = "mutadah_ghairu_mumayyizah"
 
 class MutadahGhairuMumayyizah:
     id = ID
-    rujukan = (mughni("1/287", 203), mughni("1/288", 204))
+    rujukan = (mughni("1/287", 203), mughni("1/288", 204), mughni("1/289", 205))
     penjelasan = (
         "Perempuan yang sudah punya kebiasaan haid, darahnya lewat 15 hari dan tidak bisa "
         "dibedakan kuat-lemahnya (atau syarat tamyiznya tidak terpenuhi): dikembalikan ke kebiasaannya, lama dan waktunya. "
         "Kebiasaan diambil dari haid terakhirnya (cukup sekali); sucinya dari jarak dua haid terakhir, "
         "bila tidak diketahui 30 hari dikurangi lama haid. Haid dihitung dari awal darah, atau dari waktu "
         "kebiasaannya bila darah datang lebih awal, lalu berulang setiap daur selama darah terus keluar; "
-        "selebihnya istihadhah." + MENUNGGU_USTADZAH
+        "selebihnya istihadhah."
+        " Bila di daur berikutnya darah berhenti sebelum lewat 15 hari dari awal daur itu, seluruh darah daur itu haid." + MENUNGGU_USTADZAH
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:
