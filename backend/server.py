@@ -728,6 +728,11 @@ async def simulate(data: SimulationRequest):
                     "Darah melewati 15 hari: rentang ini dihukumi Haid karena Mubtada'ah dikembalikan ke sehari semalam, "
                     "berulang setiap 30 hari selama darah terus keluar." + MENUNGGU_USTADZAH
                 )
+            elif p_type == "daur_sembuh":
+                explanations.append(
+                    "Darah panjang (melewati 15 hari) berhenti di daur ini sebelum lewat 15 hari dari awal daur, "
+                    "sehingga seluruh darah daur ini dihukumi Haid, bukan hanya sepanjang kebiasaan." + MENUNGGU_USTADZAH
+                )
             elif p_type == "haid_selesai":
                 explanations.append(
                     "Dihukumi Haid karena total durasi darah mencapai batas minimal 24 jam dan seluruh rentangnya tidak melebihi batas maksimal haid 15 hari menurut Madzhab Syafi'i (termasuk kaidah Qaul Sahab bila ada jeda bersih di sela-sela darah)."

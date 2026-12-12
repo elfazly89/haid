@@ -37,22 +37,29 @@ def adat_terakhir(profil: Profil, sebelum: datetime | None = None) -> Adat:
     (Mughni 1/287; Majmu' 2/426), selain itu 30 - haid. Riwayat yang kurang 24 jam, lewat
     15 hari, atau belum berakhir pada `sebelum` diabaikan. Riwayat yang tumpang tindih
     dianggap satu haid; yang ditambahkan belakangan (haid dari log) yang dipakai.
+
+    Lama haid hanya dari `riwayat` (haid yang terlihat). Jarak suci dan waktu adat dari
+    `riwayat` bersama `haid_radd`: haid pengembalian juga hari haid (Mughni 1/287-289).
     """
-    sah: list[tuple[datetime, datetime]] = []
-    for a, b in profil.riwayat:
-        if timedelta(hours=MIN_HAID_JAM) <= b - a <= timedelta(days=MAX_HAID_HARI) and (
-            sebelum is None or b <= sebelum
-        ):
-            sah = [(x, y) for x, y in sah if y <= a or b <= x] + [(a, b)]
-    sah.sort()
-    if not sah:
-        return _cadangan(profil.adat_haid_hari)
-    mulai, akhir = sah[-1]
-    haid_hari = (akhir - mulai) / HARI
+    def sah(daftar) -> list[tuple[datetime, datetime]]:
+        hasil: list[tuple[datetime, datetime]] = []
+        for a, b in daftar:
+            if timedelta(hours=MIN_HAID_JAM) <= b - a <= timedelta(days=MAX_HAID_HARI) and (
+                sebelum is None or b <= sebelum
+            ):
+                hasil = [(x, y) for x, y in hasil if y <= a or b <= x] + [(a, b)]
+        return sorted(hasil)
+
+    terlihat = sah(profil.riwayat)
+    haid_hari = (terlihat[-1][1] - terlihat[-1][0]) / HARI if terlihat else profil.adat_haid_hari
+    semua = sah(profil.riwayat + profil.haid_radd)
+    if not semua:
+        return _cadangan(haid_hari)
+    mulai, akhir = semua[-1]
     min_suci = timedelta(days=MIN_SUCI_HARI)
-    if len(sah) >= 2 and mulai - sah[-2][1] >= min_suci:
-        return Adat(haid_hari, (mulai - sah[-2][1]) / HARI, mulai)
-    if len(sah) == 1 and sebelum is not None and sebelum - akhir >= min_suci:
+    if len(semua) >= 2 and mulai - semua[-2][1] >= min_suci:
+        return Adat(haid_hari, (mulai - semua[-2][1]) / HARI, mulai)
+    if len(semua) == 1 and sebelum is not None and sebelum - akhir >= min_suci:
         return Adat(haid_hari, (sebelum - akhir) / HARI, mulai)
     return _cadangan(haid_hari)
 

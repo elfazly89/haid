@@ -78,7 +78,7 @@ def test_mubtadaah_70_hari_berhenti_daur_terakhir_seluruhnya_haid():
     # seluruh darah daur itu haid.
     h = evaluate([darah(1, 70)], Profil(), now=d(80))
     assert haid(h) == [(d(1), d(2)), (d(31), d(32)), (d(61), d(71))]
-    assert h.segmen[-1].type == "haid_selesai"
+    assert h.segmen[-1].type == "daur_sembuh"
 
 
 def test_mutadah_7_23_darah_70_hari():
@@ -264,3 +264,49 @@ def test_server_lewat_15_hari_memakai_lama_riwayat_manual():
             "previous_haid_periods": [{"start": "2025-12-01", "end": "2025-12-04"}]}
     hasil = analyze_cycle([log], user, now=d(30))
     assert [(p["type"], p["end"]) for p in hasil["periods"]][0] == ("mutadah", d(5).isoformat())
+
+
+# --- dua darah panjang berturut-turut: haid pengembalian ikut mengukur suci ---
+
+def test_mutadah_dua_darah_panjang_suci_diukur_dari_haid_pengembalian():
+    h = evaluate([darah(1, 5), darah(31, 110), darah(140, 230)], Profil(), now=d(240))
+    assert haid(h)[1:4] == [(d(31), d(36)), (d(61), d(66)), (d(91), d(96))]
+    assert haid(h)[4:] == [(d(140), d(145)), (d(170), d(175)), (d(200), d(205)), (d(230), d(231))]
+
+
+def test_mutadah_daur_sembuh_lalu_darah_panjang_lagi():
+    h = evaluate([darah(1, 5), darah(31, 100), darah(130, 199)], Profil(), now=d(210))
+    assert haid(h)[1:4] == [(d(31), d(36)), (d(61), d(66)), (d(91), d(101))]
+    # adat 10 hari (daur yang sembuh), suci 25 (d66..d91)
+    assert haid(h)[4:] == [(d(130), d(140)), (d(165), d(175))]
+
+
+def test_riwayat_manual_lalu_dua_darah_panjang():
+    p = Profil(riwayat=((d(-29), d(-22)),))  # haid 7 hari, berakhir 23 hari sebelum d1
+    h = evaluate([darah(1, 70), darah(95, 164)], p, now=d(170))
+    assert haid(h)[:3] == [(d(1), d(8)), (d(31), d(38)), (d(61), d(71))]
+    assert haid(h)[3][0] == d(95)
+
+
+def test_mubtadaah_dua_darah_panjang_tetap_mubtadaah():
+    h = evaluate([darah(1, 80), darah(100, 170)], Profil(), now=d(180))
+    assert haid(h) == [(d(1), d(2)), (d(31), d(32)), (d(61), d(62)),
+                       (d(100), d(101)), (d(130), d(131)), (d(160), d(171))]
+    assert h.segmen[-1].rule_id == "mubtadaah_ghairu_mumayyizah"
+
+
+def test_haid_pengembalian_hanya_jarak_bukan_lama():
+    p = Profil(adat_haid_hari=6, haid_radd=((d(1), d(8)), (d(31), d(38))))
+    assert adat_terakhir(p) == Adat(6, 23, d(31))
+
+
+def test_simulate_menjelaskan_daur_sembuh():
+    from fastapi.testclient import TestClient
+
+    from server import app
+
+    log = {"start_time": d(1).isoformat(), "end_time": d(71).isoformat(), "color": "dark_red", "event_type": "haid"}
+    r = TestClient(app).post("/api/simulate", json={"logs": [log], "kebiasaan_haid_hari": 7, "has_history": True})
+    teks = r.json()["fiqh_explanations"]
+    assert any("daur" in t and "berhenti" in t for t in teks)
+    assert not any("tidak melebihi batas maksimal haid 15 hari" in t for t in teks)

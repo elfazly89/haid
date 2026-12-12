@@ -33,6 +33,9 @@ class Profil:
     # Haid sah yang lalu, [awal, akhir) ber-zona waktu: isian manual, lalu haid dari log
     # yang ditambahkan engine siklus demi siklus. Sumber adat (lihat adat.py).
     riwayat: tuple[tuple[datetime, datetime], ...] = ()
+    # Haid hasil pengembalian ke adat atau ke sehari semalam: hanya untuk mengukur jarak
+    # suci, tidak menentukan lama haid dan tidak menjadikan mubtada'ah mu'tadah.
+    haid_radd: tuple[tuple[datetime, datetime], ...] = ()
     pernah_haid: bool = False
     tz_offset_menit: int = 0
 

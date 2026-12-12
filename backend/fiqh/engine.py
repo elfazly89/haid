@@ -10,8 +10,8 @@ from .timeline import susun_siklus
 from .types import Episode, Profil, Rujukan, Segmen, Status
 
 # Haid yang terlihat (berhenti atau tamyiz) membentuk adat; pengembalian ke adat atau
-# ke sehari semalam tidak (Muhadzdzab 1/81).
-MEMBENTUK_ADAT = ("haid_selesai", "mumayyizah_haid")
+# ke sehari semalam tidak (Muhadzdzab 1/81), tetapi tetap dipakai untuk jarak suci.
+MEMBENTUK_ADAT = ("haid_selesai", "mumayyizah_haid", "daur_sembuh")
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,9 @@ def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
             suci_sampai = max(x.end for x in haid) + timedelta(days=MIN_SUCI_HARI)
         # Hanya haid yang terlihat menjadikannya mu'tadah; sehari semalam mubtada'ah tidak.
         terlihat = tuple((x.start, x.end) for x in haid if x.type in MEMBENTUK_ADAT)
+        radd = tuple((x.start, x.end) for x in haid if x.type not in MEMBENTUK_ADAT)
         if terlihat:
             profil = replace(profil, pernah_haid=True, riwayat=profil.riwayat + terlihat)
+        if radd:
+            profil = replace(profil, haid_radd=profil.haid_radd + radd)
     return Hasil(segmen, penjelasan, rujukan, data_kurang, ke_harian(segmen, profil.tz_offset_menit))
