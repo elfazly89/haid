@@ -4,7 +4,7 @@
 
 **Goal:** Menambahkan 6 fitur hasil perbandingan dengan Flo, Clue, Oky, SimpleInnovation, dan Leap ke Muslimah Cycle, satu per satu.
 
-**Architecture:** Aplikasi yang sudah ada dipertahankan. Logika baru ditulis sebagai fungsi murni di file terpisah (bukan menambah isi `server.py` yang sudah 1000+ baris), lalu disambungkan lewat endpoint tambahan. Fiqh Engine tidak diubah.
+**Architecture:** Aplikasi yang sudah ada dipertahankan. Logika baru ditulis sebagai fungsi murni di file terpisah (bukan menambah isi `server.py` yang sudah 1000+ baris), lalu disambungkan lewat endpoint tambahan. Hukum fikih hanya dihitung di paket `backend/fiqh/` (lihat [backend/fiqh/README.md](../../../backend/fiqh/README.md)); fitur di rencana ini tidak menambah hukum di tempat lain.
 
 **Tech Stack:** Expo SDK 54, React Native 0.81, TypeScript, expo-router, date-fns; FastAPI, SQLAlchemy async, PostgreSQL, pytest.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Jangan mengubah hasil `analyze_cycle()` dan fungsi klasifikasinya di `backend/server.py`.
+- Jangan mengubah hasil `analyze_cycle()` di `backend/server.py` maupun hukum di paket `backend/fiqh/`.
 - Perubahan API bersifat aditif: endpoint dan field lama tetap ada.
 - Prediksi dan statistik selalu diberi label perkiraan. Teks wajib: `Perkiraan saja, bukan penentu hukum.`
 - Teks notifikasi default tidak boleh menyebut haid, darah, atau nifas (terlihat di layar kunci).
