@@ -20,7 +20,7 @@ def client():
 
 def daftar(client, **isi):
     r = client.post("/api/auth/register", json={
-        "email": f"{uuid.uuid4().hex[:10]}@muslimah.test", "password": "rahasia123",
+        "email": f"{uuid.uuid4().hex[:10]}@example.com", "password": "rahasia123",
         "full_name": "Uji", **isi})
     assert r.status_code == 201, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
@@ -28,3 +28,25 @@ def daftar(client, **isi):
 
 def test_root_ok(client):
     assert client.get("/api/").status_code == 200
+
+
+def test_stats_butuh_login(client):
+    assert client.get("/api/stats").status_code == 401
+
+
+def test_stats_akun_baru_kosong(client):
+    r = client.get("/api/stats", headers=daftar(client))
+    assert r.status_code == 200 and r.json()["history"] == []
+
+
+def test_stats_memuat_log_dan_riwayat_tanpa_data_orang_lain(client):
+    h = daftar(client, birth_date="2000-01-01",
+               previous_haid_periods=[{"start": "2026-01-01", "end": "2026-01-07"}])
+    r = client.post("/api/logs", headers=h, json={
+        "start_time": "2026-01-29T00:00:00+00:00", "end_time": "2026-02-04T00:00:00+00:00",
+        "color": "dark_red"})
+    assert r.status_code == 201, r.text
+    s = client.get("/api/stats", headers=h).json()
+    assert [x["source"] for x in s["history"]] == ["log", "manual"]
+    assert s["avg_cycle_days"] == 28.0
+    assert client.get("/api/stats", headers=daftar(client)).json()["cycle_count"] == 0
