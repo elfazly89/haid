@@ -8,6 +8,7 @@ from .rules import (
     mutadah_ghairu_mumayyizah,
     mutadah_mumayyizah,
     nifas,
+    nifas_lewat_60,
 )
 from .types import Profil, Rujukan, Segmen, Siklus
 
@@ -25,6 +26,7 @@ class Aturan(Protocol):
 ATURAN: tuple[Aturan, ...] = (
     haid_biasa.ATURAN,
     nifas.ATURAN,
+    nifas_lewat_60.ATURAN,
     mubtadaah_mumayyizah.ATURAN,
     mubtadaah_ghairu_mumayyizah.ATURAN,
     mutadah_mumayyizah.ATURAN,

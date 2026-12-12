@@ -720,17 +720,17 @@ async def simulate(data: SimulationRequest):
                 )
             elif p_type == "mutadah":
                 explanations.append(
-                    "Darah melewati 15 hari: rentang ini dihukumi Haid karena dikembalikan ke kebiasaan (adat) Mu'tadah, "
+                    "Darah melewati 15 hari (atau nifas melewati 60 hari): rentang ini dihukumi Haid karena dikembalikan ke kebiasaan (adat) Mu'tadah, "
                     "yaitu lama haid terakhirnya, dan berulang setiap daur selama darah terus keluar." + MENUNGGU_USTADZAH
                 )
             elif p_type == "mubtadaah":
                 explanations.append(
-                    "Darah melewati 15 hari: rentang ini dihukumi Haid karena Mubtada'ah dikembalikan ke sehari semalam, "
+                    "Darah melewati 15 hari (atau nifas melewati 60 hari): rentang ini dihukumi Haid karena Mubtada'ah dikembalikan ke sehari semalam, "
                     "berulang setiap 30 hari selama darah terus keluar." + MENUNGGU_USTADZAH
                 )
             elif p_type == "daur_sembuh":
                 explanations.append(
-                    "Darah panjang (melewati 15 hari) berhenti di daur ini sebelum lewat 15 hari dari awal daur, "
+                    "Darah panjang (melewati 15 hari, atau nifas melewati 60 hari) berhenti di daur ini sebelum lewat 15 hari dari awal daur, "
                     "sehingga seluruh darah daur ini dihukumi Haid, bukan hanya sepanjang kebiasaan." + MENUNGGU_USTADZAH
                 )
             elif p_type == "haid_selesai":
@@ -750,23 +750,46 @@ async def simulate(data: SimulationRequest):
                 )
             elif p_type == "darah_lemah":
                 explanations.append(
-                    "Dihukumi Istihadhoh pada Mustahadhah Mumayyizah: darah ini lebih lemah daripada darah haid, atau darah kuat susulan yang tidak memenuhi syarat tamyiz."
+                    "Dihukumi Istihadhoh pada Mustahadhah Mumayyizah: darah ini lebih lemah daripada darah haid atau nifas, atau darah kuat susulan yang tidak memenuhi syarat tamyiz."
                 )
             elif p_type == "sisa_suci":
                 explanations.append(
                     "Dihukumi Istihadhoh karena datang sebelum suci 15 hari sempurna sejak haid sebelumnya berhenti."
                     + MENUNGGU_USTADZAH
                 )
-            elif p_type in ("lewat_15hari", "nifas_lewat"):
+            elif p_type == "lewat_15hari":
                 explanations.append(
                     "Dihukumi Istihadhoh karena masa pendarahan melampaui batas maksimal (15 hari untuk haid / 60 hari untuk nifas)."
+                )
+            elif p_type == "nifas_lewat":
+                explanations.append(
+                    "Dihukumi Istihadhoh karena darah setelah melahirkan melewati 60 hari: darah di luar masa nifas "
+                    "dan masa haid yang ditetapkan adalah istihadhoh, termasuk masa suci sesudah nifas."
+                    + MENUNGGU_USTADZAH
                 )
             else:
                 explanations.append("Dihukumi Istihadhoh (darah penyakit). Tetap wajib menunaikan shalat dan puasa.")
         elif p_class == "NIFAS":
-            explanations.append(
-                "Dihukumi Nifas karena keluar pasca persalinan/keguguran dan masih dalam batas maksimal 60 hari."
-            )
+            if p_type == "nifas_tamyiz":
+                explanations.append(
+                    "Darah setelah melahirkan melewati 60 hari, tetapi darah kuat yang keluar sejak melahirkan tidak "
+                    "lebih dari 60 hari: darah kuat itu dihukumi Nifas, darah lemah sesudahnya Istihadhoh."
+                    + MENUNGGU_USTADZAH
+                )
+            elif p_type == "nifas_adat":
+                explanations.append(
+                    "Darah setelah melahirkan melewati 60 hari dan tidak bisa dibedakan kuat-lemahnya: nifas "
+                    "dikembalikan ke lama nifas pada kelahiran sebelumnya." + MENUNGGU_USTADZAH
+                )
+            elif p_type == "nifas_sesaat":
+                explanations.append(
+                    "Darah setelah melahirkan melewati 60 hari, tidak bisa dibedakan kuat-lemahnya, dan belum "
+                    "pernah nifas sebelumnya: nifasnya hanya sesaat setelah melahirkan." + MENUNGGU_USTADZAH
+                )
+            else:
+                explanations.append(
+                    "Dihukumi Nifas karena keluar pasca persalinan/keguguran dan masih dalam batas maksimal 60 hari."
+                )
 
     result["fiqh_explanations"] = explanations
     return result

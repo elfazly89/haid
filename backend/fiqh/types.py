@@ -38,6 +38,9 @@ class Profil:
     haid_radd: tuple[tuple[datetime, datetime], ...] = ()
     pernah_haid: bool = False
     tz_offset_menit: int = 0
+    # Lama nifas terakhir yang terlihat (berhenti dalam 60 hari, atau tamyiz), dalam hari.
+    # Diisi engine dari kelahiran sebelumnya; kelahiran tanpa darah tidak dihitung.
+    adat_nifas_hari: float | None = None
 
 
 @dataclass(frozen=True)

@@ -52,12 +52,19 @@ def test_masih_keluar_berakhir_di_now():
 
 
 @pytest.mark.parametrize("jenis", ["melahirkan", "keguguran"])
-def test_kelahiran_membuka_siklus_nifas_berisi_catatan_itu_saja(jenis):
+def test_kelahiran_membuka_siklus_nifas_baru(jenis):
+    # Darah yang kembali setelah suci 15 hari bukan bagian nifas (Raudhah 1/178).
     haid, nifas, sesudah = susun_siklus(
-        [darah(1, 3), darah(5, 14, jenis=jenis), darah(16, 18)], now=d(30)
+        [darah(1, 3), darah(5, 14, jenis=jenis), darah(30, 32)], now=d(40)
     )
     assert [s.jenis for s in (haid, nifas, sesudah)] == ["haid", "nifas", "haid"]
     assert len(nifas.episodes) == 1 and nifas.episodes[0].event_type == jenis
+
+
+@pytest.mark.parametrize("jenis", ["melahirkan", "keguguran"])
+def test_darah_kembali_dalam_60_hari_sebelum_suci_15_hari_masuk_siklus_nifas(jenis):
+    haid, nifas = susun_siklus([darah(1, 3), darah(5, 14, jenis=jenis), darah(29, 31)], now=d(40))
+    assert nifas.jenis == "nifas" and len(nifas.episodes) == 2 and nifas.end == d(32)
 
 
 def test_catatan_haid_terbuka_ditutup_oleh_kelahiran():
@@ -77,7 +84,8 @@ def test_catatan_berdurasi_nol_tidak_dibuang():
 
 def test_catatan_berdurasi_nol_bertepatan_dengan_kelahiran_tidak_dibuang():
     nol = Episode("nol", d(5), d(5), "dark_red", "haid")
-    assert len(susun_siklus([nol, darah(5, 14, jenis="melahirkan")], now=d(30))) == 2
+    nifas, = susun_siklus([nol, darah(5, 14, jenis="melahirkan")], now=d(30))
+    assert len(nifas.episodes) == 2
 
 
 def test_catatan_terbuka_ditutup_bila_catatan_berikutnya_14_hari_kemudian():

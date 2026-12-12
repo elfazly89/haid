@@ -212,32 +212,53 @@
     }
   },
   "nifas_70_hari": {
-    "current_status": "ISTIHADHOH",
+    "current_status": "HAID",
     "current_event_id": "log_1",
     "ibadah": {
-      "shalat": "wajib",
-      "puasa": "wajib"
+      "shalat": "haram",
+      "puasa": "haram"
     },
-    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
-        "end": "2026-03-02T06:00:00+00:00",
+        "end": "2026-01-01T06:01:00+00:00",
         "classification": "NIFAS",
-        "type": "melahirkan",
+        "type": "nifas_sesaat",
         "event_id": "log_1"
       },
       {
-        "start": "2026-03-02T06:00:00+00:00",
-        "end": "2026-03-12T06:00:00+00:00",
+        "start": "2026-01-01T06:01:00+00:00",
+        "end": "2026-01-30T06:01:00+00:00",
         "classification": "ISTIHADHOH",
         "type": "nifas_lewat",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-30T06:01:00+00:00",
+        "end": "2026-01-31T06:01:00+00:00",
+        "classification": "HAID",
+        "type": "mubtadaah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-31T06:01:00+00:00",
+        "end": "2026-03-01T06:01:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "nifas_lewat",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-03-01T06:01:00+00:00",
+        "end": "2026-03-12T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "daur_sembuh",
         "event_id": "log_1"
       }
     ],
     "stats": {
-      "avg_haid_days": 7,
-      "total_cycles": 0
+      "avg_haid_days": 6.0,
+      "total_cycles": 2
     }
   },
   "dua_siklus_berjeda_20_hari": {

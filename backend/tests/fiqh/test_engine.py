@@ -15,6 +15,8 @@ def test_tepat_satu_aturan():
         [darah(1, 20)],
         [darah(1, 6, "black"), darah(7, 20, "spotting")],
         [darah(1, 10, jenis="melahirkan")],
+        [darah(1, 70, jenis="melahirkan")],
+        [darah(1, 30, "black", jenis="melahirkan"), darah(31, 70, "spotting")],
         [darah(1, None)],
         [darah(1, 16, "black"), darah(17, 20, "spotting")],
     ):
@@ -31,7 +33,7 @@ def test_tidak_ada_aturan_melempar_lookuperror():
 
 def test_setiap_aturan_punya_id_rujukan_penjelasan():
     ids = [a.id for a in ATURAN]
-    assert len(ids) == len(set(ids)) == 6
+    assert len(ids) == len(set(ids)) == 7
     for a in ATURAN:
         assert a.rujukan and a.penjelasan
         assert all(r.url.startswith("https://shamela.ws/") for r in a.rujukan)

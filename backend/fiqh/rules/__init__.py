@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 from ..adat import Adat, haid_tiap_daur
-from ..constants import MAX_HAID_HARI, MIN_SUCI_HARI
+from ..constants import MAX_HAID_HARI, MAX_NIFAS_HARI, MIN_SUCI_HARI
 from ..types import Bersuci, Rujukan, Segmen, Siklus, Status
 
 MUGHNI = "Mughni al-Muhtaj"
@@ -26,23 +26,31 @@ def lewat_15_hari(s: Siklus) -> bool:
     return s.jenis == "haid" and akhir_darah(s) - s.start > timedelta(days=MAX_HAID_HARI)
 
 
-def menurut_adat(s: Siklus, adat: Adat, type: str, rule_id: str) -> list[Segmen]:
-    """Haid menurut adat di setiap daur; darah di luarnya istihadhah, urut waktu.
+def lewat_60_hari(s: Siklus) -> bool:
+    return s.jenis == "nifas" and akhir_darah(s) - s.start > timedelta(days=MAX_NIFAS_HARI)
+
+
+def menurut_adat(
+    s: Siklus, adat: Adat, type: str, rule_id: str,
+    dari: datetime | None = None, type_istihadhah: str = "lewat_15hari",
+) -> list[Segmen]:
+    """Haid menurut adat di setiap daur dalam darah [dari, akhir); darah di luarnya
+    istihadhah, urut waktu. `dari` bawaan awal siklus.
 
     Daur sesudah yang pertama yang darahnya berhenti dalam 15 hari bertipe daur_sembuh:
     haid yang terlihat, bukan pengembalian ke adat.
     """
     hasil = []
-    awal = s.start
+    awal = s.start if dari is None else dari
     akhir = akhir_darah(s)
-    for i, (a, b) in enumerate(haid_tiap_daur(adat, s.start, akhir, berhenti=not s.masih_keluar)):
+    for i, (a, b) in enumerate(haid_tiap_daur(adat, awal, akhir, berhenti=not s.masih_keluar)):
         if awal < a:
-            hasil.append(segmen(awal, a, Status.ISTIHADHAH, "lewat_15hari", rule_id, s))
+            hasil.append(segmen(awal, a, Status.ISTIHADHAH, type_istihadhah, rule_id, s))
         selesai = i > 0 and b == akhir and not s.masih_keluar
         hasil.append(segmen(a, b, Status.HAID, "daur_sembuh" if selesai else type, rule_id, s))
         awal = b
-    if awal < akhir_darah(s):
-        hasil.append(segmen(awal, akhir_darah(s), Status.ISTIHADHAH, "lewat_15hari", rule_id, s))
+    if awal < akhir:
+        hasil.append(segmen(awal, akhir, Status.ISTIHADHAH, type_istihadhah, rule_id, s))
     return hasil
 
 

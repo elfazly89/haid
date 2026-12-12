@@ -12,6 +12,7 @@ from .types import Episode, Profil, Rujukan, Segmen, Status
 # Haid yang terlihat (berhenti atau tamyiz) membentuk adat; pengembalian ke adat atau
 # ke sehari semalam tidak (Muhadzdzab 1/81), tetapi tetap dipakai untuk jarak suci.
 MEMBENTUK_ADAT = ("haid_selesai", "mumayyizah_haid", "daur_sembuh")
+NIFAS_MEMBENTUK_ADAT = ("melahirkan", "keguguran", "nifas_tamyiz")
 
 
 @dataclass(frozen=True)
@@ -62,4 +63,10 @@ def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
             profil = replace(profil, pernah_haid=True, riwayat=profil.riwayat + terlihat)
         if radd:
             profil = replace(profil, haid_radd=profil.haid_radd + radd)
+        # Adat nifas dari nifas yang terlihat dan sudah selesai; kelahiran tanpa darah dan
+        # pengembalian (sesaat atau adat) tidak membentuknya (Raudhah 1/177).
+        nifas = [x for x in hasil if x.status == Status.NIFAS and x.type in NIFAS_MEMBENTUK_ADAT and x.end > x.start]
+        if nifas and not s.masih_keluar:
+            lama = max(x.end for x in nifas) - min(x.start for x in nifas)
+            profil = replace(profil, adat_nifas_hari=lama / timedelta(days=1))
     return Hasil(segmen, penjelasan, rujukan, data_kurang, ke_harian(segmen, profil.tz_offset_menit))

@@ -3,35 +3,51 @@ from bisect import insort_left
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from .constants import MAX_HAID_HARI, MIN_SUCI_HARI, PERINGKAT_WARNA
+from .constants import MAX_HAID_HARI, MAX_NIFAS_HARI, MIN_SUCI_HARI, PERINGKAT_WARNA
 from .types import Episode, Siklus
 
 KELAHIRAN = ("melahirkan", "keguguran")
 
 
 def susun_siklus(episodes: list[Episode], now: datetime) -> list[Siklus]:
-    """Siklus baru bila suci >= 15 hari; kelahiran selalu berdiri sendiri.
+    """Siklus baru bila suci >= 15 hari; kelahiran selalu membuka siklus nifas baru.
 
     Juga siklus baru bila darah sebelumnya berhenti dalam 15 hari sejak awalnya dan darah
     berikutnya baru datang sesudah 15 hari itu: keduanya tidak mungkin satu haid. Suci
     yang kurang dari 15 hari di antaranya disempurnakan engine (rules/sisa_suci.py).
+
+    Catatan haid sesudah kelahiran masuk siklus nifasnya bila mulai dalam 60 hari sejak
+    kelahiran dan jedanya dari darah sebelumnya kurang dari 15 hari (Raudhah 1/178), atau
+    bila bersambung dengan darah sebelumnya (darah yang sama lewat 60 hari).
     """
     grup: list[list[Episode]] = []
     batas_haid = timedelta(days=MAX_HAID_HARI)
     for ep in _rapikan(episodes):
         lama = grup[-1] if grup else None
         akhir_lama = max(e.end or e.start for e in lama) if lama else None
-        if (
-            lama is None
-            or ep.event_type in KELAHIRAN
-            or lama[0].event_type in KELAHIRAN
-            or ep.start - akhir_lama >= timedelta(days=MIN_SUCI_HARI)
-            or (
-                akhir_lama - lama[0].start <= batas_haid
-                and ep.start - lama[0].start >= batas_haid
-                and ep.start > akhir_lama  # darah bersambung tetap satu siklus
+        if lama is not None and lama[0].event_type in KELAHIRAN:
+            baru = not (
+                ep.event_type not in KELAHIRAN
+                and (
+                    ep.start <= akhir_lama
+                    or (
+                        ep.start - lama[0].start < timedelta(days=MAX_NIFAS_HARI)
+                        and ep.start - akhir_lama < timedelta(days=MIN_SUCI_HARI)
+                    )
+                )
             )
-        ):
+        else:
+            baru = (
+                lama is None
+                or ep.event_type in KELAHIRAN
+                or ep.start - akhir_lama >= timedelta(days=MIN_SUCI_HARI)
+                or (
+                    akhir_lama - lama[0].start <= batas_haid
+                    and ep.start - lama[0].start >= batas_haid
+                    and ep.start > akhir_lama  # darah bersambung tetap satu siklus
+                )
+            )
+        if baru:
             grup.append([ep])
         else:
             lama.append(ep)
@@ -96,16 +112,16 @@ def _rapikan(episodes: list[Episode]) -> list[Episode]:
                 akhir = max(ep.start, tertutup_sampai or ep.start)
                 hasil[-1] = lama = replace(lama, end=akhir)
             if lama.end is not None and ep.start < lama.end:
-                if ep.event_type not in KELAHIRAN:
-                    if ep.color == lama.color:
-                        akhir = None if ep.end is None else max(lama.end, ep.end)
-                        hasil[-1] = replace(lama, end=akhir)
-                        if ep.end is None:
-                            terbuka_sejak, tertutup_sampai = ep.start, lama.end
-                        continue
-                    if ep.end is not None and ep.end < lama.end:
-                        # sisa catatan lama diproses lagi setelah catatan di dalamnya
-                        insort_left(antrean, replace(lama, start=ep.end), key=lambda e: e.start)
+                if ep.event_type not in KELAHIRAN and ep.color == lama.color:
+                    akhir = None if ep.end is None else max(lama.end, ep.end)
+                    hasil[-1] = replace(lama, end=akhir)
+                    if ep.end is None:
+                        terbuka_sejak, tertutup_sampai = ep.start, lama.end
+                    continue
+                if ep.end is not None and ep.end < lama.end:
+                    # sisa catatan lama diproses lagi setelah catatan di dalamnya; sesudah
+                    # kelahiran, sisa itu darah sesudah melahirkan (masuk siklus nifas)
+                    insort_left(antrean, replace(lama, start=ep.end), key=lambda e: e.start)
                 hasil[-1] = replace(lama, end=ep.start)
             if hasil[-1] is not asli and hasil[-1].end is not None and hasil[-1].end <= hasil[-1].start:
                 hasil.pop()  # dipotong sampai habis

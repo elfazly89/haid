@@ -214,6 +214,27 @@ def test_simulate_kasus_lampau_nifas_sebut_mandi():
     assert "nifas" in teks and "mandi wajib" in teks
 
 
+def test_simulate_nifas_lewat_60_hari_penjelasan_dan_days():
+    d = _sim([
+        {"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-31T00:00:00+00:00",
+         "event_type": "melahirkan", "color": "black"},
+        {"start_time": "2026-01-31T00:00:00+00:00", "end_time": "2026-03-12T00:00:00+00:00", "color": "spotting"},
+    ])
+    assert [(p["classification"], p["type"]) for p in d["periods"]] == [
+        ("NIFAS", "nifas_tamyiz"), ("ISTIHADHOH", "darah_lemah")]
+    assert "darah kuat itu dihukumi Nifas" in d["fiqh_explanations"][0]
+    assert {x["status"] for x in d["days"][:30]} == {"NIFAS"} and d["days"][30]["status"] == "ISTIHADHOH"
+    teks = d["instruksi"].lower()
+    assert "nifas" in teks and "mandi wajib" in teks
+
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-03-12T00:00:00+00:00",
+               "event_type": "melahirkan"}])
+    assert d["periods"][0]["type"] == "nifas_sesaat"
+    assert "sesaat" in d["fiqh_explanations"][0]
+    assert any("melewati 60 hari" in e for e in d["fiqh_explanations"][1:])
+    assert d["days"][0]["status"] == "NIFAS" and d["days"][1]["status"] == "ISTIHADHOH"
+
+
 def test_simulate_catatan_terbuka_instruksi_tanpa_catatan_hari_terakhir():
     d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": None}])
     assert "hari terakhir darah" not in d["instruksi"].lower()
