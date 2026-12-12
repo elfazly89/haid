@@ -1,0 +1,5 @@
+MIN_HAID_JAM = 24
+MAX_HAID_HARI = 15
+MIN_SUCI_HARI = 15
+MAX_NIFAS_HARI = 60
+WARNA_KUAT = {"black", "dark_red"}

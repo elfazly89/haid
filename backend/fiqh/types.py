@@ -1,0 +1,62 @@
+from dataclasses import dataclass
+from datetime import date, datetime
+from enum import Enum
+
+
+class Status(str, Enum):
+    HAID = "HAID"
+    NIFAS = "NIFAS"
+    ISTIHADHAH = "ISTIHADHOH"
+    SUCI = "SUCI"
+    RAGU = "RAGU"
+
+
+class Bersuci(str, Enum):
+    TIDAK_SHALAT = "tidak_shalat"
+    WUDHU = "wudhu"
+    MANDI = "mandi"
+
+
+@dataclass(frozen=True)
+class Episode:
+    id: str
+    start: datetime
+    end: datetime | None  # None = darah masih keluar
+    color: str
+    event_type: str
+
+
+@dataclass(frozen=True)
+class Profil:
+    birth_date: date | None = None
+    adat_haid_hari: int = 7
+    riwayat: tuple[tuple[date, date], ...] = ()
+    pernah_haid: bool = False
+    tz_offset_menit: int = 0
+
+
+@dataclass(frozen=True)
+class Siklus:
+    episodes: tuple[Episode, ...]
+    start: datetime
+    end: datetime
+    masih_keluar: bool
+    jenis: str  # "haid" | "nifas"
+
+
+@dataclass(frozen=True)
+class Segmen:
+    start: datetime
+    end: datetime
+    status: Status
+    type: str
+    rule_id: str
+    bersuci: Bersuci
+    event_id: str
+
+
+@dataclass(frozen=True)
+class Rujukan:
+    kitab: str
+    halaman: str
+    url: str
