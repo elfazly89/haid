@@ -1,21 +1,28 @@
 """Tes endpoint lokal: SQLite sementara, tanpa server di internet."""
-import os
 import tempfile
 import uuid
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
-os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{(Path(tempfile.mkdtemp()) / 'test.db').as_posix()}"
+pytest.importorskip("aiosqlite")
+
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 
 import server  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(server.app) as c:
-        yield c
+    # Basis data diganti hanya selama modul ini, agar modul lain tetap memakai server apa adanya.
+    url = f"sqlite+aiosqlite:///{(Path(tempfile.mkdtemp()) / 'test.db').as_posix()}"
+    mesin = create_async_engine(url)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(server, "engine", mesin)
+        mp.setattr(server, "AsyncSessionLocal", async_sessionmaker(mesin, expire_on_commit=False, class_=AsyncSession))
+        with TestClient(server.app) as c:
+            yield c
 
 
 def daftar(client, **isi):
