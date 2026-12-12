@@ -1,6 +1,7 @@
 """Tes endpoint lokal: SQLite sementara, tanpa server di internet."""
 import tempfile
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -57,3 +58,19 @@ def test_stats_memuat_log_dan_riwayat_tanpa_data_orang_lain(client):
     assert [x["source"] for x in s["history"]] == ["log", "manual"]
     assert s["avg_cycle_days"] == 28.0
     assert client.get("/api/stats", headers=daftar(client)).json()["cycle_count"] == 0
+
+
+def test_analyze_dua_kali_hasilnya_sama_dan_tidak_mengubah_has_history(client):
+    # Satu darah 39 hari yang belum dihentikan: haid sehari semalam (mubtada'ah), bukan adat.
+    h = daftar(client, birth_date="2000-01-01")
+    mulai = (datetime.now(timezone.utc) - timedelta(days=39)).isoformat()
+    assert client.post("/api/logs", headers=h, json={"start_time": mulai, "color": "dark_red"}).status_code == 201
+    pertama = client.get("/api/analyze", headers=h).json()
+    kedua = client.get("/api/analyze", headers=h).json()
+    def inti(hasil):  # akhir segmen yang masih berjalan = jam saat dipanggil
+        return [(p["start"], p["classification"], p["type"]) for p in hasil["periods"]]
+    assert inti(pertama) == inti(kedua)
+    assert [x for x in pertama["periods"] if x["classification"] == "HAID"] == [
+        x for x in kedua["periods"] if x["classification"] == "HAID"]
+    assert pertama["current_status"] == kedua["current_status"]
+    assert client.get("/api/auth/me", headers=h).json()["has_history"] is False

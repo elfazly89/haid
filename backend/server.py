@@ -861,13 +861,9 @@ async def analyze(
     logs_objs = res.scalars().all()
     logs_dicts = [log_to_dict(l) for l in logs_objs]
     
-    result = analyze_cycle(logs_dicts, current, tz_offset_menit=tz_offset_menit)
-    
-    if result["stats"]["total_cycles"] > 0 and not current.get("has_history"):
-        await db.execute(update(UserDB).where(UserDB.id == current["id"]).values(has_history=True))
-        await db.commit()
-        
-    return result
+    # has_history hanya yang dinyatakan pengguna; haid dari log sudah dihitung engine sendiri,
+    # dan menyimpannya di sini membuat hasil berubah pada pemanggilan kedua.
+    return analyze_cycle(logs_dicts, current, tz_offset_menit=tz_offset_menit)
 
 
 @api_router.get("/stats")
