@@ -26,6 +26,13 @@ def lewat_15_hari(s: Siklus) -> bool:
     return s.jenis == "haid" and akhir_darah(s) - s.start > timedelta(days=MAX_HAID_HARI)
 
 
+def awal_darah(s: Siklus) -> datetime:
+    """Awal darah pertama yang benar-benar keluar; catatan berdurasi nol (misalnya kelahiran
+    tanpa darah) dilewati. Majmu' 2/529: nifas dimulai sejak darah terlihat."""
+    keluar = [e.start for e in s.episodes if e.end is None or e.end > e.start]
+    return min(keluar) if keluar else s.start
+
+
 def lewat_60_hari(s: Siklus) -> bool:
     return s.jenis == "nifas" and akhir_darah(s) - s.start > timedelta(days=MAX_NIFAS_HARI)
 

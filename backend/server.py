@@ -784,7 +784,7 @@ async def simulate(data: SimulationRequest):
             elif p_type == "nifas_sesaat":
                 explanations.append(
                     "Darah setelah melahirkan melewati 60 hari, tidak bisa dibedakan kuat-lemahnya, dan belum "
-                    "pernah nifas sebelumnya: nifasnya hanya sesaat setelah melahirkan." + MENUNGGU_USTADZAH
+                    "punya kebiasaan nifas: nifasnya hanya sesaat sejak darah pertama keluar." + MENUNGGU_USTADZAH
                 )
             else:
                 explanations.append(

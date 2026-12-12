@@ -92,8 +92,37 @@ def test_darah_kuat_lewat_60_hari_bukan_tamyiz():
 
 
 def test_darah_lemah_mendahului_darah_kuat_bukan_tamyiz():
-    h = evaluate([darah(1, 5, "spotting", jenis="melahirkan"), darah(6, 70, "black")], Profil(), now=d(80))
+    h = evaluate(
+        [darah(1, 5, "spotting", jenis="melahirkan"), darah(6, 40, "black"), darah(41, 70, "spotting")],
+        Profil(), now=d(80),
+    )
     assert _ringkas(h)[0][1] == "nifas_sesaat"
+
+
+def test_kelahiran_tanpa_darah_tamyiz_dari_darah_pertama():
+    # Majmu' 2/529: nifas dimulai saat darah terlihat; batas 60 hari tetap dari kelahiran.
+    kering = Episode("kering", d(1), d(1), "dark_red", "melahirkan")
+    h = evaluate([kering, darah(3, 30, "black"), darah(31, 70, "spotting")], Profil(), now=d(80))
+    assert [x for x in _ringkas(h) if x[2] != x[3]] == [
+        (NIFAS, "nifas_tamyiz", d(3), d(31)),
+        (IST, "darah_lemah", d(31), d(71)),
+    ]
+
+
+def test_kelahiran_tanpa_darah_sesaat_dan_adat_dari_darah_pertama():
+    kering = Episode("kering", d(1), d(1), "dark_red", "melahirkan")
+    h = evaluate([kering, darah(5, 70)], Profil(), now=d(80))
+    assert [x for x in _ringkas(h) if x[2] != x[3]][0] == (NIFAS, "nifas_sesaat", d(5), d(5) + M)
+    h = evaluate([kering, darah(5, 70)], Profil(adat_nifas_hari=58), now=d(80))
+    # adat 58 hari dari darah pertama dipotong pada 60 hari sejak kelahiran
+    assert [x for x in _ringkas(h) if x[2] != x[3]][0] == (NIFAS, "nifas_adat", d(5), d(61))
+
+
+def test_adat_nifas_dihitung_dari_darah_pertama():
+    kering = Episode("kering", d(1), d(1), "dark_red", "melahirkan")
+    h = evaluate([kering, darah(5, 24), darah(200, 269, jenis="melahirkan")], Profil(), now=d(300))
+    assert [(s.type, s.start, s.end) for s in h.segmen if s.status == NIFAS and s.end > s.start] == [
+        ("melahirkan", d(5), d(25)), ("nifas_adat", d(200), d(220))]
 
 
 def test_darah_kuat_susulan_setelah_15_hari_lemah_adalah_haid():

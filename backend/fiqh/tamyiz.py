@@ -2,21 +2,26 @@
 from datetime import datetime, timedelta
 
 from .constants import MAX_HAID_HARI, MAX_NIFAS_HARI, MIN_HAID_JAM, MIN_SUCI_HARI, PERINGKAT_WARNA
+from .timeline import KELAHIRAN
 from .types import Siklus
 
 
 def _blok_kuat(s: Siklus) -> list[list] | None:
     """Rentang darah kuat [mulai, akhir, masih_keluar], atau None bila warnanya sama semua.
 
-    Darah kuat = warna berperingkat tertinggi dalam siklus.
+    Darah kuat = warna berperingkat tertinggi dalam siklus. Catatan kelahiran berdurasi nol
+    (melahirkan tanpa darah) bukan darah, jadi warnanya tidak dihitung.
     """
-    peringkat = [PERINGKAT_WARNA.get(e.color, 0) for e in s.episodes]
+    episodes = [e for e in s.episodes if not (e.event_type in KELAHIRAN and e.end is not None and e.end <= e.start)]
+    if not episodes:
+        return None
+    peringkat = [PERINGKAT_WARNA.get(e.color, 0) for e in episodes]
     tertinggi = max(peringkat)
     if min(peringkat) == tertinggi:
         return None
     blok = []
     disela_lemah = False
-    for e, p in zip(s.episodes, peringkat):
+    for e, p in zip(episodes, peringkat):
         if p < tertinggi:
             disela_lemah = True
             continue
@@ -68,14 +73,16 @@ def cari_tamyiz_nifas(s: Siklus) -> tuple[datetime, list[tuple[datetime, datetim
 
     Raudhah 1/178: syarat tamyiz nifas hanya darah kuat tidak lebih dari 60 hari; tidak
     ada batas paling sedikit darah kuat maupun darah lemah. Di sini darah kuat harus mulai
-    sejak kelahiran (catatan kelahiran berwarna terkuat). Darah kuat susulan dinilai
-    seperti tamyiz haid; yang tidak memenuhi syarat istihadhah.
+    sejak darah pertama (nifas dimulai saat darah terlihat, Majmu' 2/529); batas 60 hari
+    tetap dari kelahiran. Darah kuat susulan dinilai seperti tamyiz haid; yang tidak
+    memenuhi syarat istihadhah.
     """
     blok = _blok_kuat(s)
     if blok is None:
         return None
+    darah_pertama = min((e.start for e in s.episodes if e.end is None or e.end > e.start), default=s.start)
     mulai, akhir, masih_keluar = blok[0]
-    if mulai != s.start or masih_keluar or akhir - s.start > timedelta(days=MAX_NIFAS_HARI):
+    if mulai != darah_pertama or masih_keluar or akhir - s.start > timedelta(days=MAX_NIFAS_HARI):
         return None
     haid = [(a, b) for i, (a, b, _) in enumerate(blok) if i > 0 and _haid_sah(blok, i, s.start)]
     return akhir, haid

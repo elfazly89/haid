@@ -50,6 +50,20 @@ def test_darah_kembali_kurang_24_jam_setelah_suci_15_hari_bukan_nifas():
     assert _ringkas(h)[1] == (Status.ISTIHADHAH, "kurang_24jam", d(26), d(26, 12))
 
 
+def test_kelahiran_tanpa_darah_nifas_mulai_saat_darah_terlihat():
+    # Majmu' 2/529: melahirkan tanpa darah lalu darah dalam 15 hari: nifas sejak darah terlihat.
+    kering = Episode("kering", d(1), d(1), "dark_red", "melahirkan")
+    h = evaluate([kering, darah(5, 20)], Profil(), now=d(40))
+    assert [x for x in _ringkas(h) if x[2] != x[3]] == [(Status.NIFAS, "melahirkan", d(5), d(21))]
+    assert h.hari[0].tanggal.day == 5
+
+
+def test_kelahiran_tanpa_darah_lalu_darah_setelah_15_hari_adalah_haid():
+    kering = Episode("kering", d(1), d(1), "dark_red", "melahirkan")
+    h = evaluate([kering, darah(17, 21)], Profil(), now=d(40))
+    assert [x for x in _ringkas(h) if x[2] != x[3]] == [(Status.HAID, "haid_selesai", d(17), d(22))]
+
+
 def test_catatan_mulai_setelah_60_hari_tidak_masuk_nifas_walau_jeda_kurang_15_hari():
     # Majmu' 2/386 (al-Mutawalli): nifas 60 hari berhenti lalu darah kembali sebelum 15
     # hari, yang ashah haid.
