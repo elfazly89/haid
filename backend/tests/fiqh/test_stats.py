@@ -27,14 +27,21 @@ def test_riwayat_terbaru_jadi_cadangan():
     assert perkiraan_haid_berikutnya([], riwayat, d(44)) is None
 
 
-def test_rata_gabungan_segmen_dan_riwayat():
-    # segmen 6 hari; riwayat 8 hari (tanggal inklusif); akhir sebelum awal diabaikan
-    riwayat = [(d(1), d(8)), (d(10), d(5))]
-    assert rata_lama_haid([segmen(1, 7)], riwayat, 5) == (7.0, 2)
+def test_rata_gabungan_log_dan_riwayat():
+    # log 6 hari; riwayat 8 hari (tanggal inklusif); akhir sebelum awal diabaikan
+    log = [haid("2026-03-01T00:00:00+00:00", "2026-03-07T00:00:00+00:00")]
+    riwayat = [{"start": "2026-01-01", "end": "2026-01-08"}, {"start": "2026-02-10", "end": "2026-02-05"}]
+    assert rata_lama_haid(log, riwayat, 5) == (7.0, 2)
 
 
 def test_rata_tanpa_data_memakai_cadangan():
-    assert rata_lama_haid([segmen(1, 7, type="haid_aktif")], [], 5) == (5, 0)
+    log = [haid("2026-03-01T00:00:00+00:00", "2026-03-07T00:00:00+00:00", "haid_aktif")]
+    assert rata_lama_haid(log, [], 5) == (5, 0)
+
+
+def test_perkiraan_tidak_memakai_haid_pengembalian():
+    assert perkiraan_haid_berikutnya([segmen(1, 2, type="mubtadaah")], [], d(10)) is None
+    assert perkiraan_haid_berikutnya([segmen(1, 8, type="mutadah")], [], d(10)) is None
 
 
 # --- ringkas_siklus: layar Statistik ---
@@ -107,3 +114,36 @@ def test_ringkas_jarak_siklus_memakai_tanggal_zona_pengguna():
                         haid("2026-01-29T01:00:00+00:00", "2026-02-04T01:00:00+00:00")], [],
                        tz_offset_menit=420)
     assert s["avg_cycle_days"] == 28.0
+
+
+# --- Hanya haid yang terlihat (MEMBENTUK_ADAT) masuk statistik; Beranda = /api/stats ---
+
+def _analisis(logs, previous=()):
+    from datetime import datetime, timezone
+    from server import analyze_cycle
+    user = {"birth_date": "2000-01-01", "kebiasaan_haid_hari": 7, "has_history": False,
+            "previous_haid_periods": [{"start": a, "end": b} for a, b in previous]}
+    now = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    rows = [{"id": f"l{i}", "start_time": a, "end_time": b, "color": "dark_red", "event_type": "haid"}
+            for i, (a, b) in enumerate(logs)]
+    return analyze_cycle(rows, user, now=now), user
+
+
+def test_darah_92_hari_tidak_menjadi_haid_statistik():
+    # Pemula darah 92 hari: haid sehari semalam tiap daur hanyalah pengembalian, bukan haid terlihat.
+    # Hanya daur terakhir yang berhenti sendiri (daur_sembuh, 2 hari) yang dihitung.
+    r, user = _analisis([("2026-01-01T00:00:00+00:00", "2026-04-03T00:00:00+00:00")])
+    assert sum(p["type"] == "mubtadaah" for p in r["periods"]) == 3
+    assert r["stats"] == {"avg_haid_days": 2.0, "total_cycles": 1}
+    assert ringkas_siklus(r["periods"], [])["cycle_count"] == 1
+    assert r["next_haid_estimate"] is None
+
+
+def test_rata_beranda_sama_dengan_layar_statistik_dan_duplikat_sekali():
+    # Log 29 Jan-4 Feb (6 hari) juga diisi manual; manual 1-7 Jan (7 hari) terpisah.
+    logs = [("2026-01-29T00:00:00+00:00", "2026-02-04T00:00:00+00:00")]
+    previous = [("2026-01-01", "2026-01-07"), ("2026-01-29", "2026-02-03")]
+    r, user = _analisis(logs, previous)
+    s = ringkas_siklus(r["periods"], user["previous_haid_periods"])
+    assert s["cycle_count"] == 2 and s["avg_haid_days"] == 6.5
+    assert r["stats"] == {"avg_haid_days": s["avg_haid_days"], "total_cycles": s["cycle_count"]}

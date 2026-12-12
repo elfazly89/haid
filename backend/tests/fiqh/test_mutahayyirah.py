@@ -63,7 +63,9 @@ def test_ragu_bukan_haid_untuk_adat_dan_jarak_suci():
     from stats import rata_lama_haid
     h = evaluate([darah(1, 20), darah(40, 45)], Profil(pernah_haid=True, ingatan="lupa_semua"), now=d(60))
     assert [(s.rule_id, s.status) for s in h.segmen][-1] == ("haid_biasa", Status.HAID)
-    assert rata_lama_haid(h.segmen, [], 7) == (6.0, 1)
+    periods = [{"start": s.start.isoformat(), "end": s.end.isoformat(), "classification": s.status.value,
+                "type": s.type} for s in h.segmen]
+    assert rata_lama_haid(periods, [], 7) == (6.0, 1)
 
 
 def test_klasifikasi_tanpa_kandidat_semua_ragu_mandi():

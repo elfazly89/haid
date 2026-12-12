@@ -197,7 +197,10 @@ export default function BerandaScreen() {
           accessibilityLabel="Buka Statistik Siklus"
         >
           <View style={styles.statCard} testID="stat-avg-haid">
-            <Text style={styles.statValue}>{analysis?.stats.avg_haid_days || 0}</Text>
+            {/* Tanpa haid terlihat, backend mengirim angka cadangan; tampil seperti layar Statistik */}
+            <Text style={styles.statValue}>
+              {analysis.stats.total_cycles ? analysis.stats.avg_haid_days.toLocaleString('id-ID') : '–'}
+            </Text>
             <Text style={styles.statLabel}>Rata-rata haid (hari)</Text>
           </View>
           <View style={styles.statCard} testID="stat-total-cycles">

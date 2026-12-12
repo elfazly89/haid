@@ -500,7 +500,7 @@ def analyze_cycle(
     cadangan = user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID)
 
     if not logs:
-        avg, jumlah = rata_lama_haid([], riwayat, cadangan)
+        avg, jumlah = rata_lama_haid([], riwayat_cukup_usia(user), cadangan)
         next_est = perkiraan_haid_berikutnya([], riwayat, now)
         return {
             "current_status": "SUCI",
@@ -557,7 +557,9 @@ def analyze_cycle(
         perkiraan_haid_berikutnya(hasil.segmen, [], datetime.now(timezone.utc))
         or perkiraan_haid_berikutnya([], riwayat, now)
     )
-    avg_haid, jumlah = rata_lama_haid(hasil.segmen, riwayat, cadangan)
+    # Hitungan yang sama dengan /api/stats: hanya haid terlihat, isian manual yang
+    # bertumpuk dengan log dihitung sekali.
+    avg_haid, jumlah = rata_lama_haid(periods, riwayat_cukup_usia(user), cadangan)
 
     return {
         "current_status": current_status,

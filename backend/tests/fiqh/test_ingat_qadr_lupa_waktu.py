@@ -105,7 +105,9 @@ def test_bersih_di_hari_ragu_hanya_mandi_sekali():
 def test_haid_yakin_tidak_masuk_statistik():
     from stats import perkiraan_haid_berikutnya, rata_lama_haid
     h = evaluate([darah(1, 40)], profil(), now=d(50))
-    assert rata_lama_haid(h.segmen, [], 7) == (7, 0)
+    periods = [{"start": s.start.isoformat(), "end": s.end.isoformat(), "classification": s.status.value,
+                "type": s.type} for s in h.segmen]
+    assert rata_lama_haid(periods, [], 7) == (7, 0)
     assert perkiraan_haid_berikutnya(h.segmen, [], d(50)) is None
 
 

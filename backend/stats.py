@@ -5,16 +5,21 @@ akhirnya inklusif (tanggal terakhir masih haid).
 """
 from datetime import datetime, timedelta, timezone
 
+from fiqh.engine import MEMBENTUK_ADAT
 from fiqh.types import Segmen, Status
 
 SIKLUS_HARI = 28
 
 
+def haid_terlihat(classification: str, type: str) -> bool:
+    """Haid yang benar-benar terlihat (berhenti sendiri atau tamyiz), sama dengan yang membentuk
+    adat di engine. Bukan haid yang masih berjalan, haid yakin ihtiyath, atau pengembalian
+    ke adat/sehari semalam pada darah yang lewat 15 hari."""
+    return classification == Status.HAID.value and type in MEMBENTUK_ADAT
+
+
 def _haid_tetap(segmen: list[Segmen]) -> list[Segmen]:
-    """Haid yang sudah tetap, bukan yang masih berjalan."""
-    # Haid yakin dari ihtiyath bukan haid yang diketahui lama dan waktunya.
-    return [s for s in segmen if s.status == Status.HAID and s.type != "haid_aktif"
-            and not s.type.startswith("ihtiyath_")]
+    return [s for s in segmen if haid_terlihat(s.status.value, s.type)]
 
 
 def perkiraan_haid_berikutnya(segmen: list[Segmen], riwayat, now: datetime) -> datetime | None:
@@ -28,12 +33,11 @@ def perkiraan_haid_berikutnya(segmen: list[Segmen], riwayat, now: datetime) -> d
     return None
 
 
-def rata_lama_haid(segmen: list[Segmen], riwayat, cadangan: int) -> tuple[float, int]:
-    """(rata-rata hari, jumlah haid); `cadangan` dipakai bila belum ada datanya."""
-    lama = [(s.end - s.start).total_seconds() / 86400 for s in _haid_tetap(segmen)]
-    lama_riwayat = [(e - s).total_seconds() / 86400 + 1 for s, e in riwayat]
-    lama += [x for x in lama_riwayat if x > 0]
-    return (sum(lama) / len(lama) if lama else cadangan), len(lama)
+def rata_lama_haid(periods: list[dict], previous: list[dict], cadangan: int) -> tuple[float, int]:
+    """(rata-rata hari, jumlah haid) untuk Beranda, dari hitungan yang sama dengan layar
+    Statistik (ringkas_siklus); `cadangan` dipakai bila belum ada datanya."""
+    s = ringkas_siklus(periods, previous)
+    return (s["avg_haid_days"] if s["cycle_count"] else cadangan), s["cycle_count"]
 
 
 JARAK_MAKS_HARI = 90  # lebih dari ini dianggap ada haid yang tidak tercatat
@@ -57,8 +61,7 @@ def ringkas_siklus(periods: list[dict], previous: list[dict], tz_offset_menit: i
     """
     haid: list[list] = []  # [awal, akhir] dari log, segmen bersambung digabung
     for p in sorted(periods, key=lambda p: _waktu(p["start"])):
-        if (p["classification"] != "HAID" or p["type"] == "haid_aktif"
-                or p["type"].startswith("ihtiyath_")):
+        if not haid_terlihat(p["classification"], p["type"]):
             continue
         a, b = _waktu(p["start"]), _waktu(p["end"])
         if haid and a <= haid[-1][1]:

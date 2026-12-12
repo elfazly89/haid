@@ -127,8 +127,8 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 1.0,
-      "total_cycles": 1
+      "avg_haid_days": 7,
+      "total_cycles": 0
     }
   },
   "19_hari_satu_warna_mutadah": {
@@ -156,8 +156,8 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 7.0,
-      "total_cycles": 1
+      "avg_haid_days": 7,
+      "total_cycles": 0
     }
   },
   "6_hari_merah_tua_lalu_14_hari_flek": {
@@ -257,8 +257,8 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 6.0,
-      "total_cycles": 2
+      "avg_haid_days": 11.0,
+      "total_cycles": 1
     }
   },
   "dua_siklus_berjeda_20_hari": {
@@ -455,7 +455,7 @@
     ],
     "stats": {
       "avg_haid_days": 6.0,
-      "total_cycles": 2
+      "total_cycles": 1
     }
   },
   "lewat_15_hari_darah_kuat_23_jam": {
@@ -483,8 +483,8 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 1.0,
-      "total_cycles": 1
+      "avg_haid_days": 7,
+      "total_cycles": 0
     }
   },
   "lewat_15_hari_darah_kuat_24_jam": {
@@ -570,8 +570,8 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 1.0,
-      "total_cycles": 1
+      "avg_haid_days": 7,
+      "total_cycles": 0
     }
   },
   "darah_lemah_sebelum_kuat": {
@@ -694,8 +694,8 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 1.0,
-      "total_cycles": 1
+      "avg_haid_days": 7,
+      "total_cycles": 0
     }
   },
   "jeda_tepat_15_hari": {
@@ -839,8 +839,8 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 1.0,
-      "total_cycles": 1
+      "avg_haid_days": 7,
+      "total_cycles": 0
     }
   }
 }
