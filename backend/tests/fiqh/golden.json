@@ -1,22 +1,27 @@
 {
   "kosong": {
     "current_status": "SUCI",
+    "current_event_id": null,
     "ibadah": {
       "shalat": "wajib",
       "puasa": "wajib"
     },
+    "instruksi": "Belum ada catatan darah. Anda dalam keadaan suci.",
     "periods": [],
     "stats": {
       "avg_haid_days": 7,
       "total_cycles": 0
-    }
+    },
+    "next_haid_estimate": null
   },
   "haid_6_hari": {
     "current_status": "HAID",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "haram",
       "puasa": "haram"
     },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -33,10 +38,12 @@
   },
   "10_jam": {
     "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "wajib",
       "puasa": "wajib"
     },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -53,10 +60,12 @@
   },
   "masih_keluar_12_jam": {
     "current_status": "HAID",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "haram",
       "puasa": "haram"
     },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -73,10 +82,12 @@
   },
   "dua_darah_berjeda_dalam_15_hari": {
     "current_status": "HAID",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "haram",
       "puasa": "haram"
     },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -93,10 +104,12 @@
   },
   "19_hari_satu_warna_mubtadaah": {
     "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "wajib",
       "puasa": "wajib"
     },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -120,10 +133,12 @@
   },
   "19_hari_satu_warna_mutadah": {
     "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "wajib",
       "puasa": "wajib"
     },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -147,10 +162,12 @@
   },
   "6_hari_merah_tua_lalu_14_hari_flek": {
     "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "wajib",
       "puasa": "wajib"
     },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -174,10 +191,12 @@
   },
   "melahirkan_10_hari": {
     "current_status": "NIFAS",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "haram",
       "puasa": "haram"
     },
+    "instruksi": "Sedang dalam masa nifas. Haram shalat & puasa hingga darah berhenti (maksimal 60 hari). Setelah suci, mandi wajib.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -194,10 +213,12 @@
   },
   "nifas_70_hari": {
     "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
     "ibadah": {
       "shalat": "wajib",
       "puasa": "wajib"
     },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -221,10 +242,12 @@
   },
   "dua_siklus_berjeda_20_hari": {
     "current_status": "HAID",
+    "current_event_id": "log_2",
     "ibadah": {
       "shalat": "haram",
       "puasa": "haram"
     },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
@@ -244,6 +267,552 @@
     "stats": {
       "avg_haid_days": 5.5,
       "total_cycles": 2
+    }
+  },
+  "kosong_kebiasaan_5": {
+    "current_status": "SUCI",
+    "current_event_id": null,
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Belum ada catatan darah. Anda dalam keadaan suci.",
+    "periods": [],
+    "stats": {
+      "avg_haid_days": 5,
+      "total_cycles": 0
+    },
+    "next_haid_estimate": null
+  },
+  "riwayat_tanpa_log": {
+    "current_status": "SUCI",
+    "current_event_id": null,
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Belum ada catatan darah. Anda dalam keadaan suci.",
+    "periods": [],
+    "stats": {
+      "avg_haid_days": 7.0,
+      "total_cycles": 2
+    },
+    "next_haid_estimate": "2026-01-07T00:00:00+00:00"
+  },
+  "riwayat_dengan_log": {
+    "current_status": "HAID",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-06T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 6.3,
+      "total_cycles": 3
+    }
+  },
+  "keguguran_10_hari": {
+    "current_status": "NIFAS",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa nifas. Haram shalat & puasa hingga darah berhenti (maksimal 60 hari). Setelah suci, mandi wajib.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-11T06:00:00+00:00",
+        "classification": "NIFAS",
+        "type": "keguguran",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 7,
+      "total_cycles": 0
+    }
+  },
+  "haid_lalu_melahirkan": {
+    "current_status": "NIFAS",
+    "current_event_id": "log_2",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa nifas. Haram shalat & puasa hingga darah berhenti (maksimal 60 hari). Setelah suci, mandi wajib.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-04T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-06T06:00:00+00:00",
+        "end": "2026-01-16T06:00:00+00:00",
+        "classification": "NIFAS",
+        "type": "melahirkan",
+        "event_id": "log_2"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 3.0,
+      "total_cycles": 1
+    }
+  },
+  "haid_lalu_keguguran": {
+    "current_status": "NIFAS",
+    "current_event_id": "log_2",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa nifas. Haram shalat & puasa hingga darah berhenti (maksimal 60 hari). Setelah suci, mandi wajib.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-04T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-06T06:00:00+00:00",
+        "end": "2026-01-16T06:00:00+00:00",
+        "classification": "NIFAS",
+        "type": "keguguran",
+        "event_id": "log_2"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 3.0,
+      "total_cycles": 1
+    }
+  },
+  "siklus_pendek_lalu_lewat_15_hari_kebiasaan_5": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_2",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-07T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-27T06:00:00+00:00",
+        "end": "2026-02-01T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mutadah",
+        "event_id": "log_2"
+      },
+      {
+        "start": "2026-02-01T06:00:00+00:00",
+        "end": "2026-02-16T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_2"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 5.5,
+      "total_cycles": 2
+    }
+  },
+  "lewat_15_hari_darah_kuat_23_jam": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mubtadaah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-21T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
+    }
+  },
+  "lewat_15_hari_darah_kuat_24_jam": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mumayyizah_haid",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-21T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "darah_lemah",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
+    }
+  },
+  "lewat_15_hari_darah_kuat_15_hari": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-16T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mumayyizah_haid",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-16T06:00:00+00:00",
+        "end": "2026-01-21T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "darah_lemah",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 15.0,
+      "total_cycles": 1
+    }
+  },
+  "lewat_15_hari_darah_kuat_17_hari": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mubtadaah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-21T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
+    }
+  },
+  "darah_lemah_sebelum_kuat": {
+    "current_status": "HAID",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
+    "periods": [
+      {
+        "start": "2026-01-11T06:00:00+00:00",
+        "end": "2026-01-17T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mumayyizah_haid",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-11T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "darah_lemah",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 6.0,
+      "total_cycles": 1
+    }
+  },
+  "23_jam": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T05:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "kurang_24jam",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 7,
+      "total_cycles": 0
+    }
+  },
+  "tepat_24_jam": {
+    "current_status": "HAID",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
+    }
+  },
+  "tepat_15_hari": {
+    "current_status": "HAID",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-16T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 15.0,
+      "total_cycles": 1
+    }
+  },
+  "16_hari": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mubtadaah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-17T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
+    }
+  },
+  "jeda_tepat_15_hari": {
+    "current_status": "HAID",
+    "current_event_id": "log_2",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-06T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-21T06:00:00+00:00",
+        "end": "2026-01-26T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_2"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 5.0,
+      "total_cycles": 2
+    }
+  },
+  "jeda_tepat_14_hari": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mubtadaah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-25T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
+    }
+  },
+  "now_setelah_periode_terakhir": {
+    "current_status": "SUCI",
+    "current_event_id": null,
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Anda sedang dalam keadaan suci. Wajib menunaikan shalat & puasa seperti biasa.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-07T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 6.0,
+      "total_cycles": 1
+    }
+  },
+  "log_tidak_urut": {
+    "current_status": "HAID",
+    "current_event_id": "log_2",
+    "ibadah": {
+      "shalat": "haram",
+      "puasa": "haram"
+    },
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-07T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-27T06:00:00+00:00",
+        "end": "2026-02-01T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_2"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 5.5,
+      "total_cycles": 2
+    }
+  },
+  "masih_keluar_20_hari": {
+    "current_status": "ISTIHADHOH",
+    "current_event_id": "log_1",
+    "ibadah": {
+      "shalat": "wajib",
+      "puasa": "wajib"
+    },
+    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "periods": [
+      {
+        "start": "2026-01-01T06:00:00+00:00",
+        "end": "2026-01-02T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "mubtadaah",
+        "event_id": "log_1"
+      },
+      {
+        "start": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-21T06:00:00+00:00",
+        "classification": "ISTIHADHOH",
+        "type": "lewat_15hari",
+        "event_id": "log_1"
+      }
+    ],
+    "stats": {
+      "avg_haid_days": 1.0,
+      "total_cycles": 1
     }
   }
 }
