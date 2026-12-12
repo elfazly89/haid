@@ -1,7 +1,8 @@
 """Satu aturan per berkas. Bantuan bersama ada di sini."""
 from datetime import datetime, timedelta
 
-from ..constants import MAX_HAID_HARI
+from ..adat import Adat, haid_tiap_daur
+from ..constants import MAX_HAID_HARI, MIN_SUCI_HARI
 from ..types import Bersuci, Rujukan, Segmen, Siklus, Status
 
 MUGHNI = "Mughni al-Muhtaj"
@@ -25,20 +26,35 @@ def lewat_15_hari(s: Siklus) -> bool:
     return s.jenis == "haid" and akhir_darah(s) - s.start > timedelta(days=MAX_HAID_HARI)
 
 
-def kembali_ke_hari(s: Siklus, hari: int, type: str, rule_id: str) -> list[Segmen]:
-    """Haid `hari` pertama, sisanya istihadhah sampai darah berakhir."""
-    akhir_haid = s.start + timedelta(days=hari)
-    hasil = [segmen(s.start, akhir_haid, Status.HAID, type, rule_id, s)]
-    if akhir_haid < akhir_darah(s):
-        hasil.append(segmen(akhir_haid, akhir_darah(s), Status.ISTIHADHAH, "lewat_15hari", rule_id, s))
+def menurut_adat(s: Siklus, adat: Adat, type: str, rule_id: str) -> list[Segmen]:
+    """Haid menurut adat di setiap daur; darah di luarnya istihadhah, urut waktu."""
+    hasil = []
+    awal = s.start
+    for a, b in haid_tiap_daur(adat, s.start, akhir_darah(s)):
+        if awal < a:
+            hasil.append(segmen(awal, a, Status.ISTIHADHAH, "lewat_15hari", rule_id, s))
+        hasil.append(segmen(a, b, Status.HAID, type, rule_id, s))
+        awal = b
+    if awal < akhir_darah(s):
+        hasil.append(segmen(awal, akhir_darah(s), Status.ISTIHADHAH, "lewat_15hari", rule_id, s))
     return hasil
 
 
-def menurut_tamyiz(s: Siklus, kuat: list[tuple[datetime, datetime]], rule_id: str) -> list[Segmen]:
-    """Tiap rentang darah kuat haid; darah lemah di luarnya istihadhah."""
-    hasil = [segmen(a, b, Status.HAID, "mumayyizah_haid", rule_id, s) for a, b in kuat]
+def menurut_tamyiz(
+    s: Siklus, kuat: list[tuple[datetime, datetime]], rule_id: str, adat: Adat, type_adat: str
+) -> list[Segmen]:
+    """Tiap rentang darah kuat haid; darah lemah di luarnya istihadhah.
+
+    Darah lemah sebelum darah kuat pertama dikembalikan ke adat bila haid adat itu
+    berakhir minimal 15 hari sebelum darah kuat (Mughni 1/289; at-Tahdzib 1/449).
+    Darah lemah sesudah darah kuat tidak diulang tiap daur (Majmu' 2/414).
+    """
+    batas = kuat[0][0] - timedelta(days=MIN_SUCI_HARI)
+    lebih_dulu = [(a, b) for a, b in haid_tiap_daur(adat, s.start, kuat[0][0]) if b <= batas]
+    hasil = [segmen(a, b, Status.HAID, type_adat, rule_id, s) for a, b in lebih_dulu]
+    hasil += [segmen(a, b, Status.HAID, "mumayyizah_haid", rule_id, s) for a, b in kuat]
     awal = s.start
-    for mulai, akhir in [*kuat, (akhir_darah(s), akhir_darah(s))]:
+    for mulai, akhir in [*lebih_dulu, *kuat, (akhir_darah(s), akhir_darah(s))]:
         if awal < mulai:
             hasil.append(segmen(awal, mulai, Status.ISTIHADHAH, "darah_lemah", rule_id, s))
         awal = akhir

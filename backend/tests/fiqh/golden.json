@@ -419,13 +419,13 @@
       },
       {
         "start": "2026-01-27T06:00:00+00:00",
-        "end": "2026-02-01T06:00:00+00:00",
+        "end": "2026-02-02T06:00:00+00:00",
         "classification": "HAID",
         "type": "mutadah",
         "event_id": "log_2"
       },
       {
-        "start": "2026-02-01T06:00:00+00:00",
+        "start": "2026-02-02T06:00:00+00:00",
         "end": "2026-02-16T06:00:00+00:00",
         "classification": "ISTIHADHOH",
         "type": "lewat_15hari",
@@ -433,7 +433,7 @@
       }
     ],
     "stats": {
-      "avg_haid_days": 5.5,
+      "avg_haid_days": 6.0,
       "total_cycles": 2
     }
   },
@@ -707,32 +707,39 @@
     }
   },
   "jeda_tepat_14_hari": {
-    "current_status": "ISTIHADHOH",
-    "current_event_id": "log_1",
+    "current_status": "HAID",
+    "current_event_id": "log_2",
     "ibadah": {
-      "shalat": "wajib",
-      "puasa": "wajib"
+      "shalat": "haram",
+      "puasa": "haram"
     },
-    "instruksi": "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut.",
+    "instruksi": "Sedang dalam masa haid. Haram shalat & puasa. Jika darah berhenti, segera mandi wajib lalu boleh kembali beribadah.",
     "periods": [
       {
         "start": "2026-01-01T06:00:00+00:00",
-        "end": "2026-01-02T06:00:00+00:00",
+        "end": "2026-01-06T06:00:00+00:00",
         "classification": "HAID",
-        "type": "mubtadaah",
+        "type": "haid_selesai",
         "event_id": "log_1"
       },
       {
-        "start": "2026-01-02T06:00:00+00:00",
-        "end": "2026-01-25T06:00:00+00:00",
+        "start": "2026-01-20T06:00:00+00:00",
+        "end": "2026-01-21T06:00:00+00:00",
         "classification": "ISTIHADHOH",
-        "type": "lewat_15hari",
-        "event_id": "log_1"
+        "type": "sisa_suci",
+        "event_id": "log_2"
+      },
+      {
+        "start": "2026-01-21T06:00:00+00:00",
+        "end": "2026-01-25T06:00:00+00:00",
+        "classification": "HAID",
+        "type": "haid_selesai",
+        "event_id": "log_2"
       }
     ],
     "stats": {
-      "avg_haid_days": 1.0,
-      "total_cycles": 1
+      "avg_haid_days": 4.5,
+      "total_cycles": 2
     }
   },
   "now_setelah_periode_terakhir": {

@@ -1,0 +1,70 @@
+"""Adat (kebiasaan) haid dan suci, serta haid tiap daur selama darah terus keluar.
+
+Mughni al-Muhtaj 1/287-288: mu'tadah dikembalikan ke haid dan sucinya "qadran wa
+waqtan", dan adat tetap dengan sekali haid. Muhadzdzab 1/81: adat terbentuk oleh darah
+yang berhenti atau oleh tamyiz.
+"""
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from .constants import MAX_HAID_HARI, MIN_HAID_JAM, MIN_SUCI_HARI
+from .types import Profil
+
+HARI = timedelta(days=1)
+DAUR_CADANGAN_HARI = 30
+
+
+@dataclass(frozen=True)
+class Adat:
+    haid_hari: float
+    suci_hari: float
+    # Awal haid terakhir, hanya bila suci_hari diketahui dari dua haid (bukan cadangan).
+    mulai: datetime | None
+
+
+MUBTADAAH = Adat(1, DAUR_CADANGAN_HARI - 1, None)  # Mughni 1/286: sehari semalam, suci 29
+
+
+def _cadangan(haid_hari: float) -> Adat:
+    return Adat(haid_hari, DAUR_CADANGAN_HARI - haid_hari, None)
+
+
+def adat_terakhir(profil: Profil, sebelum: datetime | None = None) -> Adat:
+    """Haid terakhir di `profil.riwayat` (log dan isian manual), lalu `adat_haid_hari`.
+
+    `suci_hari` = jarak dua haid terakhir bila minimal 15 hari, selain itu 30 - haid.
+    Riwayat yang kurang 24 jam, lewat 15 hari, atau belum berakhir pada `sebelum` diabaikan.
+    """
+    sah = sorted(
+        (a, b) for a, b in profil.riwayat
+        if timedelta(hours=MIN_HAID_JAM) <= b - a <= timedelta(days=MAX_HAID_HARI)
+        and (sebelum is None or b <= sebelum)
+    )
+    if not sah:
+        return _cadangan(profil.adat_haid_hari)
+    mulai, akhir = sah[-1]
+    haid_hari = (akhir - mulai) / HARI
+    if len(sah) >= 2 and mulai - sah[-2][1] >= timedelta(days=MIN_SUCI_HARI):
+        return Adat(haid_hari, (mulai - sah[-2][1]) / HARI, mulai)
+    return _cadangan(haid_hari)
+
+
+def haid_tiap_daur(adat: Adat, mulai: datetime, akhir: datetime) -> list[tuple[datetime, datetime]]:
+    """Rentang haid di dalam darah [mulai, akhir) menurut adat, berulang tiap daur.
+
+    Darah yang datang sebelum waktu adat berikutnya: haid pada waktu adat (Majmu' 2/427).
+    Selain itu haid dari awal darah. Rentang yang terpotong akhir darah dan kurang dari
+    24 jam bukan haid.
+    """
+    lama = adat.haid_hari * HARI
+    daur = lama + adat.suci_hari * HARI
+    t = mulai
+    if adat.mulai is not None and adat.mulai + daur > mulai:
+        t = adat.mulai + daur
+    hasil = []
+    while t < akhir:
+        b = min(t + lama, akhir)
+        if b - t >= timedelta(hours=MIN_HAID_JAM):
+            hasil.append((t, b))
+        t += daur
+    return hasil

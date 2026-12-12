@@ -30,7 +30,9 @@ class Episode:
 class Profil:
     birth_date: date | None = None
     adat_haid_hari: int = 7
-    riwayat: tuple[tuple[date, date], ...] = ()
+    # Haid sah yang lalu, [awal, akhir) ber-zona waktu: isian manual, lalu haid dari log
+    # yang ditambahkan engine siklus demi siklus. Sumber adat (lihat adat.py).
+    riwayat: tuple[tuple[datetime, datetime], ...] = ()
     pernah_haid: bool = False
     tz_offset_menit: int = 0
 

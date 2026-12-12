@@ -24,6 +24,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 
 from fiqh.constants import MAX_HAID_HARI
 from fiqh.engine import evaluate
+from fiqh.rules import MENUNGGU_USTADZAH
 from fiqh.types import Episode, Profil
 from stats import perkiraan_haid_berikutnya, rata_lama_haid
 
@@ -343,10 +344,20 @@ def user_ke_profil(user: dict, tz_offset_menit: int = 0) -> Profil:
         birth_date = date.fromisoformat(user["birth_date"]) if user.get("birth_date") else None
     except ValueError:
         birth_date = None
+    tz = timezone(timedelta(minutes=tz_offset_menit))
+    riwayat = []
+    for p in user.get("previous_haid_periods") or []:
+        try:  # tanggal inklusif di zona pengguna -> [awal, akhir)
+            awal = datetime.combine(date.fromisoformat(p["start"][:10]), datetime.min.time(), tz)
+            akhir = datetime.combine(date.fromisoformat(p["end"][:10]), datetime.min.time(), tz) + timedelta(days=1)
+        except (KeyError, TypeError, ValueError):
+            continue
+        riwayat.append((awal, akhir))
     return Profil(
         birth_date=birth_date,
         adat_haid_hari=user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID),
-        pernah_haid=bool(user.get("has_history", False)),
+        riwayat=tuple(riwayat),
+        pernah_haid=bool(user.get("has_history", False)) or bool(riwayat),
         tz_offset_menit=tz_offset_menit,
     )
 
@@ -707,9 +718,15 @@ async def simulate(data: SimulationRequest):
                 explanations.append(
                     "Darah kuat (warna terkuat dalam siklus ini) dihukumi Haid pada wanita Mustahadhah Mumayyizah karena memenuhi syarat tamyiz (mencapai 24 jam dan tidak melebihi 15 hari)."
                 )
-            elif p_type in ("mutadah", "mubtadaah"):
+            elif p_type == "mutadah":
                 explanations.append(
-                    f"Darah selama {data.kebiasaan_haid_hari if data.has_history else 1} hari pertama dihukumi Haid (dikembalikan ke kebiasaan {data.kebiasaan_haid_hari} hari bagi Mu'tadah atau 1 hari 1 malam bagi Mubtada'ah)."
+                    "Darah melewati 15 hari: rentang ini dihukumi Haid karena dikembalikan ke kebiasaan (adat) Mu'tadah, "
+                    "yaitu lama haid terakhirnya, dan berulang setiap daur selama darah terus keluar." + MENUNGGU_USTADZAH
+                )
+            elif p_type == "mubtadaah":
+                explanations.append(
+                    "Darah melewati 15 hari: rentang ini dihukumi Haid karena Mubtada'ah dikembalikan ke sehari semalam, "
+                    "berulang setiap 30 hari selama darah terus keluar." + MENUNGGU_USTADZAH
                 )
             elif p_type == "haid_selesai":
                 explanations.append(
@@ -729,6 +746,11 @@ async def simulate(data: SimulationRequest):
             elif p_type == "darah_lemah":
                 explanations.append(
                     "Dihukumi Istihadhoh pada Mustahadhah Mumayyizah: darah ini lebih lemah daripada darah haid, atau darah kuat susulan yang tidak memenuhi syarat tamyiz."
+                )
+            elif p_type == "sisa_suci":
+                explanations.append(
+                    "Dihukumi Istihadhoh karena datang sebelum suci 15 hari sempurna sejak haid sebelumnya berhenti."
+                    + MENUNGGU_USTADZAH
                 )
             elif p_type in ("lewat_15hari", "nifas_lewat"):
                 explanations.append(

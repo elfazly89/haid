@@ -3,22 +3,34 @@ from bisect import insort_left
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from .constants import MIN_SUCI_HARI, PERINGKAT_WARNA
+from .constants import MAX_HAID_HARI, MIN_SUCI_HARI, PERINGKAT_WARNA
 from .types import Episode, Siklus
 
 KELAHIRAN = ("melahirkan", "keguguran")
 
 
 def susun_siklus(episodes: list[Episode], now: datetime) -> list[Siklus]:
-    """Siklus baru bila suci >= 15 hari; kelahiran selalu berdiri sendiri."""
+    """Siklus baru bila suci >= 15 hari; kelahiran selalu berdiri sendiri.
+
+    Juga siklus baru bila darah sebelumnya berhenti dalam 15 hari sejak awalnya dan darah
+    berikutnya baru datang sesudah 15 hari itu: keduanya tidak mungkin satu haid. Suci
+    yang kurang dari 15 hari di antaranya disempurnakan engine (rules/sisa_suci.py).
+    """
     grup: list[list[Episode]] = []
+    batas_haid = timedelta(days=MAX_HAID_HARI)
     for ep in _rapikan(episodes):
         lama = grup[-1] if grup else None
+        akhir_lama = max(e.end or e.start for e in lama) if lama else None
         if (
             lama is None
             or ep.event_type in KELAHIRAN
             or lama[0].event_type in KELAHIRAN
-            or ep.start - max(e.end or e.start for e in lama) >= timedelta(days=MIN_SUCI_HARI)
+            or ep.start - akhir_lama >= timedelta(days=MIN_SUCI_HARI)
+            or (
+                akhir_lama - lama[0].start <= batas_haid
+                and ep.start - lama[0].start >= batas_haid
+                and ep.start > akhir_lama  # darah bersambung tetap satu siklus
+            )
         ):
             grup.append([ep])
         else:

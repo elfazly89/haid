@@ -16,8 +16,8 @@ def test_haid_sah_di_siklus_sebelumnya_menjadikan_mutadah():
     h = evaluate([darah(1, 6), darah(30, 49)], Profil(), now=d(60))
     assert [(s.type, s.start, s.end) for s in h.segmen] == [
         ("haid_selesai", d(1), d(7)),
-        ("mutadah", d(30), d(37)),
-        ("lewat_15hari", d(37), d(50)),
+        ("mutadah", d(30), d(36)),  # adat = haid terakhir 6 hari (Mughni 1/288)
+        ("lewat_15hari", d(36), d(50)),
     ]
 
 

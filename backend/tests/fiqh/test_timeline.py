@@ -13,8 +13,17 @@ def test_jeda_15_hari_memisah_siklus():
     assert len(susun_siklus([darah(1, 5), darah(21, 25)], now=d(30))) == 2
 
 
-def test_jeda_14_hari_satu_siklus():
-    assert len(susun_siklus([darah(1, 5), darah(20, 24)], now=d(30))) == 1
+def test_jeda_14_hari_dalam_15_hari_pertama_satu_siklus():
+    assert len(susun_siklus([darah(1, 5), darah(12, 30)], now=d(40))) == 1
+
+
+def test_jeda_14_hari_sesudah_15_hari_pertama_dua_siklus():
+    # darah kedua mulai hari ke-20, sesudah 15 hari pertama: tidak mungkin satu haid
+    assert len(susun_siklus([darah(1, 5), darah(20, 24)], now=d(30))) == 2
+
+
+def test_darah_bersambung_di_batas_15_hari_satu_siklus():
+    assert len(susun_siklus([darah(1, 15, "black"), darah(16, 20, "spotting")], now=d(30))) == 1
 
 
 def test_catatan_tumpang_tindih_digabung():

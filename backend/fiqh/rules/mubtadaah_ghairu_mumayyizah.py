@@ -1,7 +1,8 @@
-"""Belum pernah haid, darah lewat 15 hari, tanpa tamyiz: haid sehari semalam."""
+"""Belum pernah haid, darah lewat 15 hari, tanpa tamyiz: haid sehari semalam tiap 30 hari."""
+from ..adat import MUBTADAAH
 from ..tamyiz import cari_tamyiz
 from ..types import Profil, Segmen, Siklus
-from . import MENUNGGU_USTADZAH, kembali_ke_hari, lewat_15_hari, mughni
+from . import MENUNGGU_USTADZAH, lewat_15_hari, menurut_adat, mughni
 
 ID = "mubtadaah_ghairu_mumayyizah"
 
@@ -11,7 +12,8 @@ class MubtadaahGhairuMumayyizah:
     rujukan = (mughni("1/286", 202),)
     penjelasan = (
         "Perempuan yang baru pertama haid, darahnya lewat 15 hari dan tidak bisa dibedakan "
-        "kuat-lemahnya (atau syarat tamyiznya tidak terpenuhi): haidnya sehari semalam dari awal darah, sisanya istihadhah."
+        "kuat-lemahnya (atau syarat tamyiznya tidak terpenuhi): haidnya sehari semalam dari awal darah, sisanya istihadhah. "
+        "Sucinya 29 hari, sehingga bila darah terus keluar, sehari semalam di awal setiap 30 hari haid."
         + MENUNGGU_USTADZAH
     )
 
@@ -19,7 +21,7 @@ class MubtadaahGhairuMumayyizah:
         return lewat_15_hari(s) and not p.pernah_haid and cari_tamyiz(s) is None
 
     def hitung(self, s: Siklus, p: Profil) -> list[Segmen]:
-        return kembali_ke_hari(s, 1, "mubtadaah", ID)
+        return menurut_adat(s, MUBTADAAH, "mubtadaah", ID)
 
 
 ATURAN = MubtadaahGhairuMumayyizah()

@@ -111,8 +111,9 @@ def test_pasangan_susulan_yang_gagal_tidak_membatalkan_haid_pertama():
 
 
 def test_kuat_pertama_masih_keluar_setelah_15_hari_lemah():
+    # Sehari semalam pertama darah lemah juga haid: ada 15 hari sebelum darah kuat (at-Tahdzib 1/449).
     eps = darah(1, 20, "spotting"), darah(21, None, "black")
-    assert haid(*eps, now=d(21, 2)) == [(d(21), d(21, 2))]
+    assert haid(*eps, now=d(21, 2)) == [(d(1), d(2)), (d(21), d(21, 2))]
 
 
 def test_kuat_pertama_masih_keluar_setelah_lemah_kurang_15_hari():
