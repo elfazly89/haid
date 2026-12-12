@@ -58,9 +58,61 @@ def test_post_logs_dan_cek_usia_sepakat(tanggal, boleh, monkeypatch):
 @pytest.mark.parametrize("hari", [6, 20])
 @pytest.mark.parametrize("pernah_haid", [False, True])
 def test_siklus_sebelum_usia_bukan_haid(hari, pernah_haid):
-    h = evaluate([darah(BOLEH - timedelta(days=1), hari)], Profil(birth_date=LAHIR, pernah_haid=pernah_haid), SEKARANG)
+    h = evaluate([darah(BOLEH - timedelta(days=30), hari)], Profil(birth_date=LAHIR, pernah_haid=pernah_haid), SEKARANG)
     assert [(s.status, s.type, s.rule_id) for s in h.segmen] == [(Status.ISTIHADHAH, "belum_usia", "usia_haid")]
     assert {x.rule_id for x in h.hari} == {"usia_haid"}
+
+
+def test_tamyiz_sebelum_usia_tetap_bukan_haid():
+    awal = BOLEH - timedelta(days=40)
+    lemah = Episode("l", waktu(awal, 144), waktu(awal, 480), "spotting", "haid")
+    h = evaluate([darah(awal, 6), lemah], Profil(birth_date=LAHIR), SEKARANG)
+    assert [(s.status, s.type) for s in h.segmen] == [(Status.ISTIHADHAH, "belum_usia")]
+
+
+@pytest.mark.parametrize("sesudah_jam, type_", [(24, "haid_selesai"), (72, "haid_selesai"), (23, "kurang_24jam")])
+def test_darah_melintasi_batas_bagian_sesudahnya_dinilai(sesudah_jam, type_):
+    ep = Episode("x", waktu(BOLEH, -48), waktu(BOLEH, sesudah_jam), "dark_red", "haid")
+    h = evaluate([ep], Profil(birth_date=LAHIR), SEKARANG)
+    assert [(s.start, s.end, s.type) for s in h.segmen] == [
+        (waktu(BOLEH, -48), waktu(BOLEH), "belum_usia"),
+        (waktu(BOLEH), waktu(BOLEH, sesudah_jam), type_),
+    ]
+
+
+def test_darah_melintasi_batas_lewat_15_hari():
+    h = evaluate([darah(BOLEH - timedelta(days=3), 23)], Profil(birth_date=LAHIR), SEKARANG)
+    assert [(s.start, s.type) for s in h.segmen] == [
+        (waktu(BOLEH - timedelta(days=3)), "belum_usia"),
+        (waktu(BOLEH), "mubtadaah"),
+        (waktu(BOLEH, 24), "lewat_15hari"),
+    ]
+
+
+def test_catatan_terbuka_melintasi_batas():
+    ep = Episode("x", waktu(BOLEH, -48), None, "dark_red", "haid")
+    h = evaluate([ep], Profil(birth_date=LAHIR), waktu(BOLEH, 72))
+    assert [(s.start, s.type) for s in h.segmen] == [(waktu(BOLEH, -48), "belum_usia"), (waktu(BOLEH), "haid_aktif")]
+
+
+def test_batas_dipotong_di_tengah_malam_zona_pengguna():
+    ep = Episode("x", waktu(BOLEH, -48), waktu(BOLEH, 48), "dark_red", "haid")
+    h = evaluate([ep], Profil(birth_date=LAHIR, tz_offset_menit=420), SEKARANG)
+    assert h.segmen[1].start == waktu(BOLEH, -7)
+
+
+def test_isian_manual_melintasi_batas_dipotong():
+    user = {
+        "birth_date": LAHIR.isoformat(), "has_history": True,
+        "previous_haid_periods": [{"start": (BOLEH - timedelta(days=3)).isoformat(),
+                                   "end": (BOLEH + timedelta(days=4)).isoformat()}],
+    }
+    assert analyze_cycle([], user, now=SEKARANG)["stats"] == {"avg_haid_days": 5, "total_cycles": 1}
+    log = {"id": "a", "start_time": waktu(BOLEH + timedelta(days=40)).isoformat(),
+           "end_time": waktu(BOLEH + timedelta(days=60)).isoformat(), "color": "dark_red", "event_type": "haid"}
+    haid = [p for p in analyze_cycle([log], user, now=SEKARANG)["periods"] if p["classification"] == "HAID"]
+    assert haid[0]["type"] == "mutadah"
+    assert datetime.fromisoformat(haid[0]["end"]) - datetime.fromisoformat(haid[0]["start"]) == timedelta(days=5)
 
 
 def test_tepat_di_tanggal_boleh_haid_biasa():
@@ -97,6 +149,7 @@ def test_statistik_mengabaikan_haid_dan_isian_sebelum_usia():
     user = {
         "birth_date": LAHIR.isoformat(),
         "kebiasaan_haid_hari": 7,
+        "has_history": True,
         "previous_haid_periods": [{"start": awal.isoformat(), "end": (awal + timedelta(days=9)).isoformat()}],
     }
     log = {"id": "a", "start_time": waktu(BOLEH - timedelta(days=10)).isoformat(),

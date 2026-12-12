@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from .constants import MIN_SUCI_HARI
 from .harian import Hari, ke_harian
 from .registry import pilih
-from .rules import sisa_suci
+from .rules import sisa_suci, usia_haid
 from .timeline import susun_siklus
 from .types import Episode, Profil, Rujukan, Segmen, Status
 
@@ -42,6 +42,12 @@ def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
     for i, s in enumerate(siklus):
         if s.masih_keluar and i < len(siklus) - 1 and "catatan_tidak_ditutup" not in data_kurang:
             data_kurang.append("catatan_tidak_ditutup")
+        if usia_haid.ATURAN.berlaku(s, profil):
+            potongan, s = usia_haid.ATURAN.potong(s, profil)
+            segmen += potongan
+            catat(usia_haid.ATURAN)
+            if s is None:
+                continue
         if s.jenis == "haid" and suci_sampai is not None and s.start < suci_sampai:
             potongan, s = sisa_suci.ATURAN.potong(s, suci_sampai)
             segmen += potongan

@@ -2,7 +2,7 @@
 from ..adat import MUBTADAAH
 from ..tamyiz import cari_tamyiz
 from ..types import Profil, Segmen, Siklus
-from . import MENUNGGU_USTADZAH, belum_usia, lewat_15_hari, menurut_adat, mughni
+from . import MENUNGGU_USTADZAH, lewat_15_hari, menurut_adat, mughni
 
 ID = "mubtadaah_ghairu_mumayyizah"
 
@@ -19,7 +19,7 @@ class MubtadaahGhairuMumayyizah:
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:
-        return lewat_15_hari(s) and not belum_usia(s, p) and not p.pernah_haid and cari_tamyiz(s) is None
+        return lewat_15_hari(s) and not p.pernah_haid and cari_tamyiz(s) is None
 
     def hitung(self, s: Siklus, p: Profil) -> list[Segmen]:
         return menurut_adat(s, MUBTADAAH, "mubtadaah", ID)

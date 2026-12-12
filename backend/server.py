@@ -354,7 +354,11 @@ def user_ke_profil(user: dict, tz_offset_menit: int = 0) -> Profil:
         birth_date=birth_date,
         adat_haid_hari=user.get("kebiasaan_haid_hari", DEFAULT_KEBIASAAN_HAID),
         riwayat=tuple(riwayat),
-        pernah_haid=bool(user.get("has_history", False)) or bool(riwayat),
+        # has_history dari isian manual yang seluruhnya sebelum usia haid tidak dipercaya.
+        pernah_haid=bool(riwayat) or (
+            bool(user.get("has_history", False))
+            and (not user.get("previous_haid_periods") or bool(riwayat_cukup_usia(user)))
+        ),
         tz_offset_menit=tz_offset_menit,
     )
 
@@ -372,16 +376,21 @@ def is_eligible_haid(birth_date_str: Optional[str], at: datetime) -> bool:
 
 
 def riwayat_cukup_usia(user: dict) -> list:
-    """Isian manual haid lalu, tanpa yang mulai sebelum usia minimal haid."""
+    """Isian manual haid lalu sejak usia minimal haid: yang seluruhnya sebelum batas dibuang,
+    yang melintasinya dipotong mulai tanggal boleh haid."""
     lahir = tanggal_lahir(user.get("birth_date"))
-
-    def cukup(p) -> bool:
+    hasil = []
+    for p in user.get("previous_haid_periods") or []:
         try:
-            return not sebelum_usia_haid(lahir, date.fromisoformat(p["start"][:10]))
+            awal, akhir = date.fromisoformat(p["start"][:10]), date.fromisoformat(p["end"][:10])
         except (KeyError, TypeError, ValueError):
-            return True  # isian rusak dilewati oleh pembacanya
-
-    return [p for p in user.get("previous_haid_periods") or [] if cukup(p)]
+            hasil.append(p)  # isian rusak dilewati oleh pembacanya
+            continue
+        if not sebelum_usia_haid(lahir, awal):
+            hasil.append(p)
+        elif not sebelum_usia_haid(lahir, akhir):
+            hasil.append({**p, "start": tanggal_boleh_haid(lahir).isoformat()})
+    return hasil
 
 
 def analyze_cycle(
@@ -757,8 +766,9 @@ async def simulate(data: SimulationRequest):
         elif p_class == "ISTIHADHOH":
             if p_type == "belum_usia":
                 explanations.append(
-                    "Dihukumi Istihadhoh (darah penyakit) karena darah mulai keluar sebelum usia minimal haid, "
-                    "yaitu 9 tahun Hijriyah kurang tidak sampai 16 hari. Darah ini tidak dihitung sebagai haid."
+                    "Dihukumi Istihadhoh (darah penyakit) karena keluar sebelum usia minimal haid, "
+                    "yaitu 9 tahun Hijriyah kurang tidak sampai 16 hari. Darah ini tidak dihitung sebagai haid; "
+                    "darah yang berlanjut sesudah batas usia itu dinilai tersendiri."
                     + MENUNGGU_USTADZAH
                 )
             elif p_type == "kurang_24jam":
