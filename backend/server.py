@@ -728,7 +728,7 @@ async def simulate(data: SimulationRequest):
                 )
             elif p_type == "darah_lemah":
                 explanations.append(
-                    "Darah lemah (lebih muda dari warna terkuat dalam siklus ini) dihukumi Istihadhoh pada Mustahadhah Mumayyizah karena darah kuat telah ditetapkan sebagai haid."
+                    "Dihukumi Istihadhoh pada Mustahadhah Mumayyizah: darah ini lebih lemah daripada darah haid, atau darah kuat susulan yang tidak memenuhi syarat tamyiz."
                 )
             elif p_type in ("lewat_15hari", "nifas_lewat"):
                 explanations.append(

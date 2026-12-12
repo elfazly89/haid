@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import pytest
+
 from fiqh.engine import evaluate
 from fiqh.tamyiz import cari_tamyiz
 from fiqh.timeline import susun_siklus
@@ -84,3 +86,35 @@ def test_lemah_14_hari_di_antara_kuat_bukan_tamyiz():
 def test_haid_kedua_yang_baru_mulai_tidak_membatalkan_tamyiz():
     eps = darah(1, 5, "black"), darah(6, 20, "spotting"), darah(21, None, "black")
     assert haid(*eps, now=d(21, 2)) == [(d(1), d(6)), (d(21), d(21, 2))]
+
+
+@pytest.mark.parametrize("pernah_haid", [False, True])
+@pytest.mark.parametrize("akhir_kedua", [d(21, 10), d(37)])  # berhenti sebelum 24 jam; 16 hari
+def test_darah_kuat_susulan_tidak_sah_tidak_membatalkan_haid_pertama(pernah_haid, akhir_kedua):
+    eps = [
+        darah(1, 5, "black"),
+        darah(6, 20, "spotting"),
+        Episode("k2", d(21), akhir_kedua, "black", "haid"),
+        Episode("l2", akhir_kedua, d(41), "spotting", "haid"),
+    ]
+    h = evaluate(eps, Profil(pernah_haid=pernah_haid), now=d(50))
+    assert [(s.type, s.start, s.end) for s in h.segmen] == [
+        ("mumayyizah_haid", d(1), d(6)),
+        ("darah_lemah", d(6), d(41)),
+    ]
+
+
+def test_pasangan_susulan_yang_gagal_tidak_membatalkan_haid_pertama():
+    eps = (darah(1, 5, "black"), darah(6, 20, "spotting"), darah(21, 25, "black"),
+           darah(26, 33, "spotting"), darah(34, 38, "black"))
+    assert haid(*eps, now=d(50)) == [(d(1), d(6))]
+
+
+def test_kuat_pertama_masih_keluar_setelah_15_hari_lemah():
+    eps = darah(1, 20, "spotting"), darah(21, None, "black")
+    assert haid(*eps, now=d(21, 2)) == [(d(21), d(21, 2))]
+
+
+def test_kuat_pertama_masih_keluar_setelah_lemah_kurang_15_hari():
+    s = siklus(darah(1, 14, "spotting"), darah(15, None, "black"), now=d(15, 2))
+    assert cari_tamyiz(s) is None

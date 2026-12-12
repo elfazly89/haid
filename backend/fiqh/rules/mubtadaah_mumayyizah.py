@@ -15,7 +15,8 @@ class MubtadaahMumayyizah:
         "coklat, kuning, flek); warna di bawahnya darah lemah. Tamyiz sah bila darah kuat "
         "minimal 24 jam dan maksimal 15 hari, dan bila darah lemah disusul darah kuat lagi, "
         "darah lemah di antaranya minimal 15 hari berturut-turut. Bila sah, darah kuat haid "
-        "dan darah lemah istihadhah; bila tidak, ia dianggap tidak bisa membedakan."
+        "dan darah lemah istihadhah; bila tidak, ia dianggap tidak bisa membedakan. Darah kuat "
+        "susulan yang tidak memenuhi syarat tidak membatalkan haid sebelumnya: ia istihadhah."
         + MENUNGGU_USTADZAH
     )
 
