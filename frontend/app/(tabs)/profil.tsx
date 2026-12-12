@@ -10,6 +10,7 @@ import { useAuth } from '../../src/auth';
 import type { PreviousHaidPeriod } from '../../src/auth';
 import { colors } from '../../src/theme';
 import DateInput from '../../src/DateInput';
+import HeaderBack from '../../src/HeaderBack';
 
 export default function ProfilScreen() {
   const { user, signOut, updateProfile } = useAuth();
@@ -80,9 +81,8 @@ export default function ProfilScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HeaderBack title="Profil Pengguna" subtitle="Atur data akun & siklus Anda" />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Profil</Text>
-        <Text style={styles.subtitle}>Atur data Anda untuk perhitungan yang akurat</Text>
 
         <View style={styles.avatarCard}>
           <View style={styles.avatar}>
@@ -105,14 +105,14 @@ export default function ProfilScreen() {
             onChangeText={setFullName}
           />
 
-          <Text style={styles.label}>Tanggal Lahir (YYYY-MM-DD)</Text>
-          <TextInput
+          <Text style={styles.label}>Tanggal Lahir</Text>
+          <DateInput
             testID="profil-birth-input"
-            style={styles.input}
-            placeholder="1995-06-15"
-            placeholderTextColor={colors.textSecondary}
             value={birthDate}
-            onChangeText={setBirthDate}
+            onChange={setBirthDate}
+            placeholder="Pilih tanggal lahir"
+            maxDate={new Date()}
+            title="Tanggal Lahir"
           />
           <Text style={styles.hint}>
             Untuk memvalidasi usia minimal haid (~8 tahun 8 bulan 23 hari)

@@ -11,6 +11,7 @@ import { useAuth } from '../../src/auth';
 import { colors, statusLabel } from '../../src/theme';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import DrawerMenu from '../../src/DrawerMenu';
 
 type Analysis = {
   current_status: string;
@@ -27,6 +28,7 @@ export default function BerandaScreen() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [drawerVisible, setDrawerVisible] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -63,6 +65,30 @@ export default function BerandaScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* Top Bar with Drawer Hamburger */}
+      <View style={styles.topBar}>
+        <TouchableOpacity
+          testID="dashboard-hamburger-button"
+          style={styles.hamburgerButton}
+          onPress={() => setDrawerVisible(true)}
+          accessibilityLabel="Buka Menu"
+        >
+          <Ionicons name="menu" size={26} color={colors.text} />
+        </TouchableOpacity>
+        <View style={styles.topBarTitleContainer}>
+          <Text style={styles.topBarAppTitle}>Muslimah Cycle</Text>
+          <Text style={styles.topBarSubTitle}>Madzhab Syafi'i</Text>
+        </View>
+        <TouchableOpacity
+          testID="dashboard-quick-hijri-btn"
+          style={styles.quickHijriButton}
+          onPress={() => router.push('/cek-usia' as any)}
+          accessibilityLabel="Kalkulator Usia Hijriyah"
+        >
+          <Ionicons name="moon" size={20} color={colors.primary} />
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
@@ -145,6 +171,49 @@ export default function BerandaScreen() {
           </View>
         </View>
 
+        {/* Cek Usia Hijriyah Action Card (New Feature!) */}
+        <TouchableOpacity
+          testID="cek-usia-home-button"
+          style={styles.hijriCard}
+          onPress={() => router.push('/cek-usia' as any)}
+          activeOpacity={0.8}
+        >
+          <View style={styles.hijriIconCircle}>
+            <Ionicons name="moon" size={24} color="#7B4D94" />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={styles.hijriTitle}>Cek Usia Hijriyah</Text>
+              <View style={styles.newBadge}>
+                <Text style={styles.newBadgeText}>BARU</Text>
+              </View>
+            </View>
+            <Text style={styles.hijriDesc}>
+              Konversi tanggal lahir ke Hijriyah & validasi batas minimal 9 th - 16 hr.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#7B4D94" />
+        </TouchableOpacity>
+
+        {/* Simulation Action Card */}
+        <TouchableOpacity
+          testID="simulasi-home-button"
+          style={styles.simulasiCard}
+          onPress={() => router.push('/simulasi')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.simulasiIconCircle}>
+            <Ionicons name="calculator-outline" size={24} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.simulasiTitle}>Simulasi Kasus Fikih</Text>
+            <Text style={styles.simulasiDesc}>
+              Uji kasus haid, suci, atau istihadhoh dengan kalender geser interaktif.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+        </TouchableOpacity>
+
         {/* Quick action */}
         <TouchableOpacity
           testID="quick-add-button"
@@ -159,6 +228,9 @@ export default function BerandaScreen() {
           *Aplikasi ini berbasis kaidah Madzhab Syafi'i sebagai panduan. Untuk kasus rumit, konsultasikan dengan ustadzah/ahli fikih.
         </Text>
       </ScrollView>
+
+      {/* Drawer Menu Component */}
+      <DrawerMenu visible={drawerVisible} onClose={() => setDrawerVisible(false)} />
     </SafeAreaView>
   );
 }
@@ -166,6 +238,46 @@ export default function BerandaScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   centerLoader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  hamburgerButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBarTitleContainer: {
+    alignItems: 'center',
+  },
+  topBarAppTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    letterSpacing: 0.5,
+  },
+  topBarSubTitle: {
+    fontSize: 10,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  quickHijriButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F3EDF7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   scroll: { padding: 20, paddingBottom: 40 },
   header: { marginBottom: 20 },
   greeting: { fontSize: 14, color: colors.textSecondary },
@@ -212,6 +324,87 @@ const styles = StyleSheet.create({
     gap: 10, marginTop: 8,
   },
   quickAddText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+
+  simulasiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: colors.primaryLight,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.8,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  hijriCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FAF5FC',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: '#E8D5F0',
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.8,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  hijriIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#EFE2F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hijriTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#5C2D74',
+  },
+  hijriDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  newBadge: {
+    backgroundColor: '#9B51E0',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginLeft: 6,
+  },
+  newBadgeText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  simulasiIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primaryLight + '50',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  simulasiTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  simulasiDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 16,
+  },
 
   disclaimer: {
     marginTop: 24, fontSize: 11, color: colors.textSecondary,

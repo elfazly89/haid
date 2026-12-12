@@ -14,7 +14,8 @@ import jwt
 from pathlib import Path
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional, Literal
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, date, timedelta, timezone
+from hijridate import Hijri, Gregorian
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base, relationship
@@ -184,6 +185,24 @@ class UserProfileUpdate(BaseModel):
     birth_date: Optional[str] = None
     kebiasaan_haid_hari: Optional[int] = None
     previous_haid_periods: Optional[List[PreviousHaidPeriod]] = None
+
+
+class SimulationLogItem(BaseModel):
+    start_time: str
+    end_time: Optional[str] = None
+    color: Literal["black", "dark_red", "brown", "yellow", "spotting"] = "dark_red"
+    event_type: Literal["haid", "melahirkan", "keguguran"] = "haid"
+
+
+class SimulationRequest(BaseModel):
+    logs: List[SimulationLogItem]
+    has_history: bool = True
+    kebiasaan_haid_hari: int = DEFAULT_KEBIASAAN_HAID
+    birth_date: Optional[str] = None
+
+
+class HijriAgeCheckRequest(BaseModel):
+    birth_date: str
 
 
 # ============================================================
@@ -749,6 +768,288 @@ async def analyze(current=Depends(get_current_user), db: AsyncSession = Depends(
         await db.commit()
         
     return result
+
+
+@api_router.post("/simulate")
+async def simulate(data: SimulationRequest):
+    logs_dicts = []
+    for idx, l in enumerate(data.logs):
+        logs_dicts.append({
+            "id": f"sim_{idx + 1}",
+            "user_id": "sim_user",
+            "start_time": l.start_time,
+            "end_time": l.end_time,
+            "color": l.color,
+            "event_type": l.event_type,
+            "note": "simulasi",
+            "created_at": l.start_time,
+        })
+
+    user_context = {
+        "id": "sim_user",
+        "email": "sim@local",
+        "full_name": "Simulasi User",
+        "birth_date": data.birth_date,
+        "kebiasaan_haid_hari": data.kebiasaan_haid_hari,
+        "has_history": data.has_history,
+        "previous_haid_periods": [],
+    }
+
+    now = datetime.now(timezone.utc)
+    if logs_dicts:
+        max_dt = max(
+            parse_dt(l["end_time"]) if l.get("end_time") else parse_dt(l["start_time"])
+            for l in logs_dicts
+        )
+        now = max(now, max_dt)
+
+    result = analyze_cycle(logs_dicts, user_context, now=now)
+
+    explanations = []
+    for p in result.get("periods", []):
+        p_type = p.get("type", "")
+        p_class = p.get("classification", "")
+        if p_class == "HAID":
+            if p_type == "mumayyizah_haid":
+                explanations.append(
+                    "Darah kuat (Hitam/Merah Tua) dihukumi Haid pada wanita Mustahadhah Mumayyizah karena memenuhi syarat tamyiz (mencapai 24 jam dan tidak melebihi 15 hari)."
+                )
+            elif p_type in ("mutadah", "mubtadaah"):
+                explanations.append(
+                    f"Darah selama {data.kebiasaan_haid_hari if data.has_history else 1} hari pertama dihukumi Haid (dikembalikan ke kebiasaan {data.kebiasaan_haid_hari} hari bagi Mu'tadah atau 1 hari 1 malam bagi Mubtada'ah)."
+                )
+            elif p_type == "haid_selesai":
+                explanations.append(
+                    "Dihukumi Haid karena total durasi darah mencapai batas minimal 24 jam dan seluruh rentangnya tidak melebihi batas maksimal haid 15 hari menurut Madzhab Syafi'i (termasuk kaidah Qaul Sahab bila ada jeda bersih di sela-sela darah)."
+                )
+            elif p_type == "haid_aktif":
+                explanations.append(
+                    "Darah yang masih berlangsung dan berada dalam rentang maksimal 15 hari dihukumi sebagai Haid aktif."
+                )
+            else:
+                explanations.append("Dihukumi Haid berdasarkan ketentuan kaidah Fikih Syafi'i.")
+        elif p_class == "ISTIHADHOH":
+            if p_type == "kurang_24jam":
+                explanations.append(
+                    "Dihukumi Istihadhoh (darah penyakit) karena total akumulasi keluarnya darah kurang dari 24 jam (batas minimal sahnya haid)."
+                )
+            elif p_type == "darah_lemah":
+                explanations.append(
+                    "Darah lemah (Coklat/Kuning/Flek) dihukumi Istihadhoh pada Mustahadhah Mumayyizah karena darah kuat telah ditetapkan sebagai haid."
+                )
+            elif p_type in ("lewat_15hari", "nifas_lewat"):
+                explanations.append(
+                    "Dihukumi Istihadhoh karena masa pendarahan melampaui batas maksimal (15 hari untuk haid / 60 hari untuk nifas)."
+                )
+            else:
+                explanations.append("Dihukumi Istihadhoh (darah penyakit). Tetap wajib menunaikan shalat dan puasa.")
+        elif p_class == "NIFAS":
+            explanations.append(
+                "Dihukumi Nifas karena keluar pasca persalinan/keguguran dan masih dalam batas maksimal 60 hari."
+            )
+
+    result["fiqh_explanations"] = explanations
+    return result
+
+
+# ============================================================
+# HIJRI CALCULATION HELPERS & ENDPOINTS
+# ============================================================
+HIJRI_MONTHS_ID = [
+    "",
+    "Muharram",
+    "Safar",
+    "Rabi'ul Awwal",
+    "Rabi'ul Akhir",
+    "Jumadil Ula",
+    "Jumadil Akhirah",
+    "Rajab",
+    "Sya'ban",
+    "Ramadhan",
+    "Syawwal",
+    "Dzulqa'dah",
+    "Dzulhijjah",
+]
+
+GRE_MONTHS_ID = [
+    "",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+]
+
+
+def format_hijri_date(h: Hijri) -> dict:
+    m_name = HIJRI_MONTHS_ID[h.month] if 1 <= h.month <= 12 else h.month_name()
+    return {
+        "year": h.year,
+        "month": h.month,
+        "day": h.day,
+        "month_name": m_name,
+        "formatted": f"{h.day} {m_name} {h.year} H",
+        "iso": f"{h.year:04d}-{h.month:02d}-{h.day:02d}",
+    }
+
+
+def format_gregorian_date(d: date) -> dict:
+    m_name = GRE_MONTHS_ID[d.month] if 1 <= d.month <= 12 else str(d.month)
+    return {
+        "year": d.year,
+        "month": d.month,
+        "day": d.day,
+        "month_name": m_name,
+        "formatted": f"{d.day} {m_name} {d.year}",
+        "iso": d.isoformat(),
+    }
+
+
+def calculate_hijri_diff(h_start: Hijri, h_end: Hijri) -> tuple[int, int, int]:
+    """Hitung selisih dalam tahun, bulan, hari kalender Hijriyah."""
+    years = h_end.year - h_start.year
+    months = h_end.month - h_start.month
+    days = h_end.day - h_start.day
+
+    if days < 0:
+        prev_m = h_end.month - 1
+        prev_y = h_end.year
+        if prev_m == 0:
+            prev_m = 12
+            prev_y -= 1
+        prev_len = Hijri(prev_y, prev_m, 1).month_length()
+        days += prev_len
+        months -= 1
+
+    if months < 0:
+        years -= 1
+        months += 12
+
+    return max(0, years), max(0, months), max(0, days)
+
+
+def calculate_hijri_age_and_threshold(birth_date_str: str) -> dict:
+    try:
+        b_date = date.fromisoformat(birth_date_str.strip())
+    except Exception:
+        raise ValueError("Format tanggal lahir tidak valid. Gunakan format YYYY-MM-DD.")
+
+    today = date.today()
+    if b_date > today:
+        raise ValueError("Tanggal lahir tidak boleh di masa depan.")
+
+    try:
+        g_birth = Gregorian(b_date.year, b_date.month, b_date.day)
+        h_birth = g_birth.to_hijri()
+    except Exception:
+        raise ValueError("Tanggal lahir berada di luar rentang kalender Hijriyah yang didukung (1924 s/d 2077).")
+
+    try:
+        g_today = Gregorian(today.year, today.month, today.day)
+        h_today = g_today.to_hijri()
+    except Exception:
+        raise ValueError("Gagal mengonversi tanggal hari ini ke kalender Hijriyah.")
+
+    # 1. Usia Hijriyah saat ini
+    age_y, age_m, age_d = calculate_hijri_diff(h_birth, h_today)
+    total_days_lived = (today - b_date).days
+
+    # 2. Genap 9 tahun Hijriyah
+    target_9_year = h_birth.year + 9
+    target_9_month = h_birth.month
+    max_day_9 = Hijri(target_9_year, target_9_month, 1).month_length()
+    target_9_day = min(h_birth.day, max_day_9)
+
+    h_9exact = Hijri(target_9_year, target_9_month, target_9_day)
+    g_9exact_obj = h_9exact.to_gregorian()
+    g_9exact = date(*g_9exact_obj.datetuple())
+
+    # 3. Batas minimal usia haid menurut Madzhab Syafi'i: 9 tahun Hijriyah kurang 16 hari
+    threshold_masehi = g_9exact - timedelta(days=16)
+    threshold_hijri = Gregorian.fromdate(threshold_masehi).to_hijri()
+
+    is_eligible = today >= threshold_masehi
+    days_diff = (threshold_masehi - today).days
+
+    countdown = None
+    if not is_eligible:
+        rem_y, rem_m, rem_d = calculate_hijri_diff(h_today, threshold_hijri)
+        parts = []
+        if rem_y > 0:
+            parts.append(f"{rem_y} tahun")
+        if rem_m > 0:
+            parts.append(f"{rem_m} bulan")
+        if rem_d > 0 or not parts:
+            parts.append(f"{rem_d} hari")
+
+        countdown = {
+            "days": days_diff,
+            "years": rem_y,
+            "months": rem_m,
+            "remaining_days": rem_d,
+            "formatted": " ".join(parts),
+        }
+
+    if is_eligible:
+        status_label = "Memenuhi Syarat Usia Minimal Haid"
+        status_type = "eligible"
+        fiqh_explanation = (
+            "Alhamdulillah, perempuan ini telah mencapai batas usia minimal haid menurut Madzhab Syafi'i "
+            "(yaitu genap 9 tahun Qamariyah/Hijriyah kurang tidak lebih dari 16 hari). "
+            "Darah yang keluar sah dihukumi sebagai HAID apabila memenuhi syarat minimal 24 jam dan "
+            "tidak melampaui batas maksimal 15 hari."
+        )
+    else:
+        status_label = "Belum Mencapai Usia Minimal Haid"
+        status_type = "not_eligible"
+        fiqh_explanation = (
+            "Belum mencapai batas usia minimal haid menurut Madzhab Syafi'i "
+            "(yaitu genap 9 tahun Qamariyah/Hijriyah kurang tidak lebih dari 16 hari). "
+            "Apabila keluar darah pada usia ini, darah tersebut TIDAK sah dihukumi haid, "
+            "melainkan dihukumi sebagai darah penyakit/rusak (Fasad/Istihadhoh). "
+            "Kewajiban ibadah shalat dan puasa tetap wajib ditunaikan."
+        )
+
+    return {
+        "birth_date_gregorian": format_gregorian_date(b_date),
+        "birth_date_hijri": format_hijri_date(h_birth),
+        "current_date_gregorian": format_gregorian_date(today),
+        "current_date_hijri": format_hijri_date(h_today),
+        "age_hijri": {
+            "years": age_y,
+            "months": age_m,
+            "days": age_d,
+            "total_days": total_days_lived,
+            "formatted": f"{age_y} tahun {age_m} bulan {age_d} hari",
+        },
+        "exact_9th_gregorian": format_gregorian_date(g_9exact),
+        "exact_9th_hijri": format_hijri_date(h_9exact),
+        "threshold_gregorian": format_gregorian_date(threshold_masehi),
+        "threshold_hijri": format_hijri_date(threshold_hijri),
+        "is_eligible": is_eligible,
+        "status_label": status_label,
+        "status_type": status_type,
+        "countdown": countdown,
+        "fiqh_explanation": fiqh_explanation,
+    }
+
+
+@api_router.post("/check-hijri-age")
+async def check_hijri_age_endpoint(data: HijriAgeCheckRequest):
+    try:
+        return calculate_hijri_age_and_threshold(data.birth_date)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Error checking hijri age: {e}")
+        raise HTTPException(status_code=500, detail="Terjadi kesalahan saat memproses perhitungan kalender Hijriyah.")
 
 
 # ============================================================

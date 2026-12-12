@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/theme';
+import HeaderBack from '../../src/HeaderBack';
 
 type Guide = {
   id: string;
@@ -143,15 +145,32 @@ const GUIDES: Guide[] = [
 ];
 
 export default function PanduanScreen() {
+  const router = useRouter();
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HeaderBack title="Panduan Fikih" subtitle="Ringkasan kaidah Madzhab Syafi'i" />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Panduan Fikih</Text>
-        <Text style={styles.subtitle}>
-          Ringkasan kaidah Madzhab Syafi'i tentang darah wanita
-        </Text>
+
+        {/* Simulasi Card */}
+        <TouchableOpacity
+          testID="simulasi-panduan-button"
+          style={styles.simulasiCard}
+          onPress={() => router.push('/simulasi')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.simulasiIconCircle}>
+            <Ionicons name="calculator-outline" size={24} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.simulasiTitle}>Simulasi Kasus Fikih</Text>
+            <Text style={styles.simulasiDesc}>
+              Praktikkan dan uji kasus haid, suci, atau istihadhoh dengan kalender geser interaktif.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+        </TouchableOpacity>
 
         {GUIDES.map((g) => {
           const isOpen = expanded === g.id;
@@ -219,4 +238,39 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight + '40', padding: 14, borderRadius: 16, marginTop: 20,
   },
   disclaimerText: { flex: 1, fontSize: 12, color: colors.text, lineHeight: 18 },
+
+  simulasiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1.5,
+    borderColor: colors.primaryLight,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.8,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  simulasiIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primaryLight + '50',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  simulasiTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  simulasiDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 16,
+  },
 });

@@ -10,6 +10,7 @@ import {
   eachDayOfInterval, format, isSameMonth, isSameDay,
 } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import HeaderBack from '../../src/HeaderBack';
 
 const STATUS_COLOR: Record<string, string> = {
   HAID: colors.status.HAID,
@@ -71,9 +72,8 @@ export default function KalenderScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HeaderBack title="Kalender Siklus" subtitle="Visualisasi status per hari" />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Kalender Siklus</Text>
-        <Text style={styles.subtitle}>Visualisasi status per hari</Text>
 
         {/* Month navigator */}
         <View style={styles.monthNav}>

@@ -10,6 +10,7 @@ import { api } from '../../src/api';
 import { colors, bloodColorLabel } from '../../src/theme';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import HeaderBack from '../../src/HeaderBack';
 
 const BLOOD_COLORS = ['black', 'dark_red', 'brown', 'yellow', 'spotting'] as const;
 
@@ -81,12 +82,11 @@ export default function CatatScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HeaderBack title="Catat Darah" subtitle="Catat dengan jujur sesuai keadaan" />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
-        <Text style={styles.title}>Catat Darah</Text>
-        <Text style={styles.subtitle}>Catat dengan jujur sesuai keadaan</Text>
 
         {activeLog ? (
           <View style={styles.activeCard} testID="active-log-card">
