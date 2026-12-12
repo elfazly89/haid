@@ -29,7 +29,7 @@ from fiqh.ihtiyath import MIN_DAUR_HARI
 from fiqh.rules import MENUNGGU_USTADZAH
 from fiqh.types import INGATAN, Episode, Profil
 from fiqh.usia import sebelum_usia_haid, tanggal_boleh_haid, tanggal_genap_9_hijriyah
-from stats import perkiraan_haid_berikutnya, rata_lama_haid
+from stats import perkiraan_haid_berikutnya, rata_lama_haid, ringkas_siklus
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base, relationship
@@ -868,6 +868,17 @@ async def analyze(
         await db.commit()
         
     return result
+
+
+@api_router.get("/stats")
+async def statistik(
+    tz_offset_menit: int = Query(0, ge=MIN_TZ_MENIT, le=MAX_TZ_MENIT),
+    current=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(select(BloodLogDB).where(BloodLogDB.user_id == current["id"]).order_by(BloodLogDB.start_time.asc()))
+    hasil = analyze_cycle([log_to_dict(l) for l in res.scalars().all()], current, tz_offset_menit=tz_offset_menit)
+    return ringkas_siklus(hasil["periods"], riwayat_cukup_usia(current), tz_offset_menit)
 
 
 @api_router.post("/simulate")

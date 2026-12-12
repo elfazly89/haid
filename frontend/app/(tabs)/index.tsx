@@ -175,7 +175,12 @@ export default function BerandaScreen() {
         )}
 
         {/* Stats */}
-        <View style={styles.statsRow}>
+        <TouchableOpacity
+          style={styles.statsRow}
+          testID="stats-open-button"
+          onPress={() => router.push('/statistik' as any)}
+          accessibilityLabel="Buka Statistik Siklus"
+        >
           <View style={styles.statCard} testID="stat-avg-haid">
             <Text style={styles.statValue}>{analysis?.stats.avg_haid_days || 0}</Text>
             <Text style={styles.statLabel}>Rata-rata haid (hari)</Text>
@@ -184,7 +189,7 @@ export default function BerandaScreen() {
             <Text style={styles.statValue}>{analysis?.stats.total_cycles || 0}</Text>
             <Text style={styles.statLabel}>Total siklus tercatat</Text>
           </View>
-        </View>
+        </TouchableOpacity>
 
         </>) : (
           <View style={styles.errorCard} testID="beranda-error">

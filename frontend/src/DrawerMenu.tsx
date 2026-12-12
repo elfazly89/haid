@@ -132,6 +132,15 @@ export default function DrawerMenu({ visible, onClose }: DrawerMenuProps) {
       isActive: pathname === '/(tabs)/kalender',
     },
     {
+      id: 'statistik',
+      title: 'Statistik Siklus',
+      subtitle: 'Riwayat dan rata-rata haid',
+      icon: 'stats-chart-outline' as const,
+      activeIcon: 'stats-chart' as const,
+      path: '/statistik',
+      isActive: pathname === '/statistik',
+    },
+    {
       id: 'panduan',
       title: 'Panduan Fikih',
       subtitle: 'Haid, suci, nifas & istihadhoh',
