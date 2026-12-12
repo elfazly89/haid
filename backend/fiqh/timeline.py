@@ -51,7 +51,7 @@ def _rapikan(episodes: list[Episode]) -> list[Episode]:
     """
     hasil: list[Episode] = []
     for ep in sorted(episodes, key=lambda e: e.start):
-        lama = hasil[-1] if hasil else None
+        asli = lama = hasil[-1] if hasil else None
         if lama and lama.event_type not in KELAHIRAN:
             if lama.end is None:
                 hasil[-1] = lama = replace(lama, end=ep.start)
@@ -61,7 +61,7 @@ def _rapikan(episodes: list[Episode]) -> list[Episode]:
                     hasil[-1] = replace(lama, end=akhir)
                     continue
                 hasil[-1] = replace(lama, end=ep.start)
-            if hasil[-1].start == ep.start and hasil[-1].end <= ep.start:
-                hasil.pop()  # seluruhnya tergantikan
+            if hasil[-1] is not asli and hasil[-1].end <= hasil[-1].start:
+                hasil.pop()  # dipotong sampai habis
         hasil.append(ep)
     return hasil

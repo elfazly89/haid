@@ -60,3 +60,8 @@ def test_catatan_berdurasi_nol_tidak_dibuang():
     nol = Episode("nol", d(1), d(1), "dark_red", "haid")
     s, = susun_siklus([nol, darah(10, 12)], now=d(30))
     assert s.start == d(1) and len(s.episodes) == 2
+
+
+def test_catatan_berdurasi_nol_bertepatan_dengan_kelahiran_tidak_dibuang():
+    nol = Episode("nol", d(5), d(5), "dark_red", "haid")
+    assert len(susun_siklus([nol, darah(5, 14, jenis="melahirkan")], now=d(30))) == 2
