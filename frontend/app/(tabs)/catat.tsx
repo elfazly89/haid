@@ -11,6 +11,7 @@ import { colors, bloodColorLabel } from '../../src/theme';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import HeaderBack from '../../src/HeaderBack';
+import { MENUNGGU_USTADZAH } from '../../src/fiqhTypes';
 
 const BLOOD_COLORS = ['black', 'dark_red', 'brown', 'yellow', 'spotting'] as const;
 
@@ -149,7 +150,7 @@ export default function CatatScreen() {
             </View>
 
             <Text style={styles.hint}>
-              {"Kuat-lemah warna dibandingkan dalam satu siklus: Hitam > Merah Tua > Coklat > Kuning > Flek"}
+              {"Kuat-lemah warna dibandingkan dalam satu siklus: Hitam > Merah Tua > Coklat > Kuning > Flek." + MENUNGGU_USTADZAH}
             </Text>
 
             <Text style={styles.section}>Catatan (opsional)</Text>

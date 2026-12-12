@@ -2,14 +2,14 @@ import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors } from './theme';
 import DateInput from './DateInput';
-import { Ingatan, IngatanAdat, INGATAN_LABEL, ingatanKurang } from './fiqhTypes';
+import { Ingatan, IngatanAdat, INGATAN_LABEL, MENUNGGU_USTADZAH, ingatanKurang } from './fiqhTypes';
 
 const PILIHAN: Ingatan[] = ['ingat_semua', 'lupa_semua', 'ingat_qadr', 'ingat_waktu'];
 
 const PENJELASAN: Record<Ingatan, string> = {
   ingat_semua: 'Kebiasaan (lama haid) diambil dari isian kebiasaan dan riwayat haid Anda.',
   lupa_semua:
-    'Bila darah lewat 15 hari tanpa beda warna, setiap hari dihukumi ragu: tetap shalat & puasa, mandi sebelum setiap shalat fardhu.',
+    'Bila darah lewat 15 hari tanpa beda warna, setiap hari dihukumi ragu: tetap shalat & puasa, mandi sebelum setiap shalat fardhu. Riwayat haid yang tercatat (di Profil atau dari catatan darah) didahulukan: bila ada, Anda dihukumi menurut kebiasaan itu, bukan lupa.',
   ingat_qadr: 'Anda ingat berapa hari haid, tetapi lupa di hari ke berapa dalam daur haid itu mulai.',
   ingat_waktu: 'Anda ingat di hari ke berapa dalam daur haid mulai, tetapi lupa berapa hari lamanya.',
 };
@@ -30,7 +30,11 @@ export default function IngatanAdatForm({
   const ubah = (sebagian: Partial<IngatanAdat>) => onChange({ ...value, ...sebagian });
   const perluDaur = value.ingatan === 'ingat_qadr' || value.ingatan === 'ingat_waktu';
   const kurang = ingatanKurang(value);
-  const jendela = value.jendela || null;
+  // Dua isian yang berdiri sendiri; yang kosong disimpan null, bukan diisi tebakan.
+  const awal = value.jendela ? value.jendela[0] : null;
+  const akhir = value.jendela ? value.jendela[1] : null;
+  const ubahJendela = (a: number | null, b: number | null) =>
+    ubah({ jendela: a == null && b == null ? null : [a, b] });
 
   return (
     <View>
@@ -47,7 +51,7 @@ export default function IngatanAdatForm({
           </TouchableOpacity>
         ))}
       </View>
-      <Text style={styles.hint}>{PENJELASAN[value.ingatan]}</Text>
+      <Text style={styles.hint}>{PENJELASAN[value.ingatan] + MENUNGGU_USTADZAH}</Text>
 
       {value.ingatan === 'ingat_qadr' && (
         <>
@@ -66,25 +70,19 @@ export default function IngatanAdatForm({
               style={[styles.input, styles.half]}
               keyboardType="number-pad"
               placeholder="awal"
-              value={jendela ? String(jendela[0]) : ''}
-              onChangeText={(t) => {
-                const a = angka(t);
-                ubah({ jendela: a == null ? null : [a, jendela ? jendela[1] : a] });
-              }}
+              value={awal != null ? String(awal) : ''}
+              onChangeText={(t) => ubahJendela(angka(t), akhir)}
             />
             <TextInput
               testID={`${testIDPrefix}-jendela-akhir`}
               style={[styles.input, styles.half]}
               keyboardType="number-pad"
               placeholder="akhir"
-              value={jendela ? String(jendela[1]) : ''}
-              onChangeText={(t) => {
-                const b = angka(t);
-                ubah({ jendela: b == null ? null : [jendela ? jendela[0] : 1, b] });
-              }}
+              value={akhir != null ? String(akhir) : ''}
+              onChangeText={(t) => ubahJendela(awal, angka(t))}
             />
           </View>
-          <Text style={styles.hint}>Kosongkan bila tidak tahu: haid dianggap bisa di hari mana pun dalam daur.</Text>
+          <Text style={styles.hint}>Kosongkan keduanya bila tidak tahu: haid dianggap bisa di hari mana pun dalam daur.</Text>
         </>
       )}
 
@@ -122,7 +120,7 @@ export default function IngatanAdatForm({
           />
           {kurang.length > 0 && (
             <Text style={styles.warning} testID={`${testIDPrefix}-kurang`}>
-              Belum diisi: {kurang.join(', ')}. Tanpa itu, ingatan sebagian tidak bisa dipakai dan hukumnya seperti lupa semua.
+              Belum diisi: {kurang.join(', ')}. Tanpa itu, ingatan sebagian tidak bisa dipakai dan hukumnya seperti lupa semua.{MENUNGGU_USTADZAH}
             </Text>
           )}
         </>

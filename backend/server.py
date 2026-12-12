@@ -16,6 +16,7 @@ from pydantic import BaseModel, EmailStr, Field, StrictInt, StrictStr, Validatio
 from typing import List, Optional, Literal, Tuple
 from datetime import datetime, date, timedelta, timezone
 from hijridate import Hijri, Gregorian
+import re
 import sys
 
 # Vercel membangun berkas ini dari akar repo; pastikan paket fiqh di sebelahnya terlihat.
@@ -184,7 +185,7 @@ class IngatanAdat(BaseModel):
         if self.ingatan not in INGATAN:
             raise ValueError(f"ingatan harus salah satu dari: {', '.join(INGATAN)}")
         if self.daur_mulai is not None:
-            if len(self.daur_mulai) != 10:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", self.daur_mulai):
                 raise ValueError("daur_mulai harus tanggal YYYY-MM-DD")
             try:
                 tgl = date.fromisoformat(self.daur_mulai)
@@ -540,6 +541,10 @@ def analyze_cycle(
 
     # Ibadah & instruksi
     ibadah, instruksi = get_ibadah_instruksi(current_status, current_period_end, now, current_bersuci)
+    if current_status == "SUCI":
+        sesudah = instruksi_sesudah_darah(periods, saat)
+        if sesudah:
+            instruksi = sesudah
 
     # Perkiraan dari log dibandingkan dengan jam sistem (bisa beda dari `now` di /simulate),
     # cadangan riwayat dibandingkan dengan `now`.
@@ -557,7 +562,8 @@ def analyze_cycle(
         "next_haid_estimate": to_iso(next_haid) if next_haid else None,
         "periods": periods,
         "days": [
-            {"date": h.tanggal.isoformat(), "status": h.status.value, "bersuci": h.bersuci.value, "rule_id": h.rule_id}
+            {"date": h.tanggal.isoformat(), "status": h.status.value, "bersuci": h.bersuci.value, "rule_id": h.rule_id,
+             "keterangan": keterangan_hari(h.status.value, h.bersuci.value)}
             for h in hasil.hari
         ],
         "stats": {
@@ -584,6 +590,62 @@ MANDI_SEKALI = (
     " Hari ini mandi sekali (haid mungkin baru berhenti), lalu wudhu setiap masuk waktu shalat "
     "selama darah masih keluar."
 )
+
+
+def instruksi_sesudah_darah(periods: list[dict], saat: datetime) -> Optional[str]:
+    """Suci sesudah darah di masa ragu berhenti: haid mungkin baru berhenti, ingatkan mandi bila belum.
+
+    Berlaku sampai 15 hari sesudah darah berhenti; sesudah itu dianggap sudah tahu.
+    None bila siklus terakhir tidak memuat hari ragu (haid dan nifas biasa: teks lama, lihat golden).
+    """
+    selesai = [p for p in periods if parse_dt(p["end"]) <= saat]
+    if not selesai:
+        return None
+    terakhir = max(selesai, key=lambda p: parse_dt(p["end"]))
+    if saat - parse_dt(terakhir["end"]) >= timedelta(days=MIN_SUCI_HARI):
+        return None
+    jenis = {p["classification"] for p in periods if p["event_id"] == terakhir["event_id"]}
+    if "RAGU" in jenis:
+        return ("Anda dalam keadaan suci: wajib shalat dan puasa. Darah berhenti sesudah hari ragu, jadi haid "
+                "mungkin baru berhenti: bila Anda belum mandi sejak darah berhenti, segera mandi sekali lalu "
+                "shalat. Sesudah itu tidak perlu mandi lagi selama darah tidak keluar." + MENUNGGU_USTADZAH)
+    return None
+
+
+# Hukum satu tanggal (status, cara bersuci); ditampilkan apa adanya oleh aplikasi.
+LARANGAN_RAGU = (
+    "Seperti orang haid: haram jima' dan bersenang-senang antara pusar dan lutut, menyentuh dan membawa "
+    "mushaf, membaca Al-Qur'an di luar shalat, dan berdiam di masjid."
+)
+
+
+def keterangan_hari(status: str, bersuci: str) -> str:
+    if status in ("HAID", "NIFAS"):
+        nama = status.lower()
+        teks = (f"Dihukumi {nama}: tidak shalat dan tidak puasa (puasa Ramadhan diqadha, shalat tidak). Haram "
+                f"jima' dan bersenang-senang antara pusar dan lutut. Sesudah {nama} selesai, mandi wajib.")
+    elif status == "RAGU":
+        teks = ("Hari ragu: mungkin haid, mungkin suci. Shalat fardhu dan puasa Ramadhan tetap wajib (puasanya "
+                "perlu diqadha dengan cara tertentu; tanyakan kepada guru). " + LARANGAN_RAGU)
+        if bersuci == "mandi":
+            teks += (" Selama darah keluar, mandi sebelum setiap shalat fardhu sesudah masuk waktunya, karena haid "
+                     "mungkin baru berhenti. Di waktu bersih di sela darah, tidak mandi tiap shalat: cukup sekali "
+                     "saat bersih dimulai, lalu wudhu.")
+        else:
+            teks += (" Cukup wudhu setiap shalat fardhu sesudah membersihkan darah dan memakai pembalut, karena "
+                     "haid tidak mungkin berhenti hari ini.")
+    elif status == "ISTIHADHOH":
+        teks = "Istihadhoh (darah penyakit): shalat dan puasa wajib."
+        if bersuci == "mandi":
+            teks += (" Mandi sekali hari ini karena haid mungkin baru berhenti, lalu wudhu setiap shalat fardhu "
+                     "selama darah keluar.")
+        else:
+            teks += " Wudhu setiap shalat fardhu sesudah membersihkan darah dan memakai pembalut."
+    else:
+        teks = "Suci: shalat dan puasa wajib."
+        if bersuci == "mandi":
+            teks += " Mandi sekali hari ini karena haid mungkin baru berhenti (bila belum)."
+    return teks + MENUNGGU_USTADZAH
 
 
 def get_ibadah_instruksi(status_now: str, period_end: Optional[datetime], now: datetime,

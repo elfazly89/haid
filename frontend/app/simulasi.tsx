@@ -33,7 +33,7 @@ import { api, tzOffsetMenit } from '../src/api';
 import { colors, statusLabel, bloodColorLabel } from '../src/theme';
 import {
   BloodColor, FiqhDay, IngatanAdat, INGATAN_BAWAAN, SimulationRange, SimulationResult,
-  alasanPenolakan, keteranganBersuci, petaHarian, rapikanIngatan,
+  alasanPenolakan, petaHarian, rapikanIngatan,
 } from '../src/fiqhTypes';
 import IngatanAdatForm from '../src/IngatanAdatForm';
 
@@ -660,7 +660,7 @@ export default function SimulasiScreen() {
                     <Text style={styles.explanationText}>
                       {format(parseISO(r.awal), 'd MMM', { locale: localeId })}
                       {r.akhir !== r.awal ? ` - ${format(parseISO(r.akhir), 'd MMM', { locale: localeId })}` : ''}
-                      {` (${statusLabel[r.hari.status]}): ${keteranganBersuci(r.hari)}`}
+                      {` (${statusLabel[r.hari.status]}): ${r.hari.keterangan}`}
                     </Text>
                   </View>
                 ))}

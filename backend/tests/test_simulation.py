@@ -168,7 +168,7 @@ def test_simulate_days_satu_baris_per_tanggal_zona_pengguna():
              tz_offset_menit=420)
     assert [x["date"] for x in d["days"]] == [f"2026-05-0{i}" for i in range(1, 6)]
     assert {x["status"] for x in d["days"]} == {"HAID"}
-    assert set(d["days"][0]) == {"date", "status", "bersuci", "rule_id"}
+    assert set(d["days"][0]) == {"date", "status", "bersuci", "rule_id", "keterangan"}
     assert d["days"][0]["bersuci"] == "tidak_shalat"
 
 
@@ -571,3 +571,57 @@ def test_simulate_kasus_lampau_ragu_sebut_mandi_sekali_saat_berhenti():
     teks = d["instruksi"].lower()
     assert "hari terakhir darah" in teks and "mandi sekali" in teks
     assert "seperti biasa" not in teks
+
+
+# --- Tinjauan: mandi sesudah darah berhenti di masa ragu, keterangan per hari dari backend ---
+
+def _lupa_semua(akhir="2026-01-21T06:00:00+00:00"):
+    return ([{"id": "l1", "start_time": "2026-01-01T00:00:00+00:00", "end_time": akhir, "color": "dark_red",
+              "event_type": "haid"}],
+            {"birth_date": None, "kebiasaan_haid_hari": 7, "has_history": True, "previous_haid_periods": [],
+             "ingatan_adat": {"ingatan": "lupa_semua"}})
+
+
+@pytest.mark.parametrize("sekarang", ["2026-01-21T12:00:00+00:00", "2026-01-24T12:00:00+00:00"])
+def test_analyze_sesudah_darah_ragu_berhenti_sebut_mandi_sekali(sekarang):
+    from server import analyze_cycle, parse_dt
+    logs, user = _lupa_semua()
+    d = analyze_cycle(logs, user, now=parse_dt(sekarang))
+    assert d["current_status"] == "SUCI"
+    teks = d["instruksi"].lower()
+    assert "mandi" in teks and "belum mandi" in teks and "seperti biasa" not in teks
+    assert "menunggu persetujuan" in teks
+    assert d["days"][-1]["date"] == "2026-01-21" and d["days"][-1]["status"] == "RAGU"
+
+
+def test_analyze_lama_sesudah_darah_berhenti_kembali_biasa():
+    from server import analyze_cycle, parse_dt
+    logs, user = _lupa_semua()
+    d = analyze_cycle(logs, user, now=parse_dt("2026-03-01T12:00:00+00:00"))
+    assert "belum mandi" not in d["instruksi"].lower()
+
+
+def test_days_membawa_keterangan_hukum():
+    d = _sim(DARAH_20_HARI, ingatan="lupa_semua")
+    ragu = d["days"][0]["keterangan"]
+    for kata in ("shalat", "puasa", "jima'", "pusar dan lutut", "mandi sebelum setiap shalat fardhu",
+                 "sekali saat bersih dimulai", "menunggu persetujuan"):
+        assert kata in ragu.lower(), kata
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-25T00:00:00+00:00"}],
+             ingatan="ingat_qadr", daur_mulai="2026-01-01", daur_hari=30, qadr_hari=6, jendela=[1, 10])
+    k = {x["date"]: x["keterangan"].lower() for x in d["days"]}
+    assert "wudhu" in k["2026-01-03"] and "mandi sebelum setiap" not in k["2026-01-03"]
+    assert "mandi sekali" in k["2026-01-11"] and "shalat" in k["2026-01-11"]
+    assert "tidak shalat" in k["2026-01-05"]
+
+
+def test_keterangan_hari_semua_status():
+    from server import keterangan_hari
+    for status in ("HAID", "NIFAS", "RAGU", "ISTIHADHOH", "SUCI"):
+        for bersuci in ("tidak_shalat", "wudhu", "mandi"):
+            assert keterangan_hari(status, bersuci)
+
+
+def test_simulate_tolak_daur_mulai_minggu_iso():
+    r = client.post("/api/simulate", json={"logs": DARAH_20_HARI, "daur_mulai": "2026-W01-1"})
+    assert r.status_code == 422

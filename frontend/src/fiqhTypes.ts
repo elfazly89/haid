@@ -40,7 +40,11 @@ export interface FiqhDay {
   status: DayStatus;
   bersuci: 'tidak_shalat' | 'wudhu' | 'mandi';
   rule_id: string;
+  keterangan: string; // hukum tanggal ini dari backend, ditampilkan apa adanya
 }
+
+/** Penanda teks hukum yang belum diperiksa, sama dengan MENUNGGU_USTADZAH di backend. */
+export const MENUNGGU_USTADZAH = ' (Teks menunggu persetujuan ustadz/ustadzah.)';
 
 export function petaHarian(days: FiqhDay[] | undefined): Record<string, DayStatus> {
   const m: Record<string, DayStatus> = {};
@@ -55,7 +59,8 @@ export interface IngatanAdat {
   ingatan: Ingatan;
   daur_mulai?: string | null; // YYYY-MM-DD: hari ke-1 suatu daur
   daur_hari?: number | null; // panjang daur (haid + suci)
-  jendela?: [number, number] | null; // hari daur (inklusif) tempat haid berada
+  // Hari daur (inklusif) tempat haid berada. Di layar boleh terisi sebagian; dikirim hanya bila lengkap.
+  jendela?: [number | null, number | null] | null;
   qadr_hari?: number | null; // lama haid yang diingat
   hari_mulai?: number | null; // hari daur tempat haid dimulai
 }
@@ -78,6 +83,9 @@ export function ingatanKurang(i: IngatanAdat): string[] {
   }
   if (i.ingatan === 'ingat_qadr' && !i.qadr_hari) kurang.push('lama haid');
   if (i.ingatan === 'ingat_waktu' && !i.hari_mulai) kurang.push('hari mulai haid');
+  if (i.ingatan === 'ingat_qadr' && i.jendela && (i.jendela[0] == null) !== (i.jendela[1] == null)) {
+    kurang.push('awal dan akhir rentang haid (isi keduanya atau kosongkan keduanya)');
+  }
   return kurang;
 }
 
@@ -85,29 +93,14 @@ export function ingatanKurang(i: IngatanAdat): string[] {
 export function rapikanIngatan(i: IngatanAdat): IngatanAdat {
   if (i.ingatan === 'ingat_qadr') {
     return { ingatan: i.ingatan, daur_mulai: i.daur_mulai || null, daur_hari: i.daur_hari ?? null,
-      qadr_hari: i.qadr_hari ?? null, jendela: i.jendela ?? null };
+      qadr_hari: i.qadr_hari ?? null,
+      jendela: i.jendela && i.jendela[0] != null && i.jendela[1] != null ? [i.jendela[0], i.jendela[1]] : null };
   }
   if (i.ingatan === 'ingat_waktu') {
     return { ingatan: i.ingatan, daur_mulai: i.daur_mulai || null, daur_hari: i.daur_hari ?? null,
       hari_mulai: i.hari_mulai ?? null };
   }
   return { ingatan: i.ingatan };
-}
-
-/**
- * Cara bersuci satu tanggal. Hari ragu yang mandi = mandi sebelum setiap shalat fardhu;
- * hari yakin suci yang mandi = mandi sekali (haid mungkin baru berhenti).
- */
-export function keteranganBersuci(d: Pick<FiqhDay, 'status' | 'bersuci'>): string {
-  if (d.status === 'HAID' || d.status === 'NIFAS') return 'Tidak shalat dan tidak puasa.';
-  if (d.status === 'RAGU') {
-    return d.bersuci === 'mandi'
-      ? 'Hari ragu: tetap shalat & puasa. Mandi sebelum setiap shalat fardhu selama darah keluar (di waktu bersih cukup sekali saat bersih dimulai).'
-      : 'Hari ragu: tetap shalat & puasa. Wudhu setiap shalat fardhu.';
-  }
-  if (d.bersuci === 'mandi') return 'Mandi sekali hari ini (haid mungkin baru berhenti), lalu shalat & puasa seperti biasa.';
-  if (d.status === 'ISTIHADHOH') return 'Tetap shalat & puasa. Wudhu setiap shalat fardhu.';
-  return 'Shalat & puasa seperti biasa.';
 }
 
 /** Alasan penolakan dari server (422); null bila bukan penolakan masukan. */

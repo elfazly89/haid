@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api, tzOffsetMenit } from '../../src/api';
-import { DayStatus, FiqhDay, keteranganBersuci, petaHarian } from '../../src/fiqhTypes';
+import { DayStatus, FiqhDay, petaHarian } from '../../src/fiqhTypes';
 import { colors, statusLabel } from '../../src/theme';
 import {
   addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
@@ -139,7 +139,7 @@ export default function KalenderScreen() {
                   <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[selectedClassification] }]} />
                   <Text style={styles.selectedStatus}>{statusLabel[selectedClassification]}</Text>
                 </View>
-                <Text style={styles.selectedBersuci} testID="selected-day-bersuci">{keteranganBersuci(selectedInfo)}</Text>
+                <Text style={styles.selectedBersuci} testID="selected-day-bersuci">{selectedInfo.keterangan}</Text>
               </>
             ) : selectedFuture ? (
               <Text style={styles.selectedBersuci} testID="selected-day-kosong">
@@ -160,11 +160,11 @@ export default function KalenderScreen() {
             <View key={s} style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: STATUS_COLOR[s] }]} />
               <Text style={styles.legendText}>
-                {statusLabel[s]}{s === 'RAGU' ? ' (mungkin haid, mungkin suci: tetap shalat & puasa)' : ''}
+                {statusLabel[s]}
               </Text>
             </View>
           ))}
-          <Text style={styles.legendNote}>Tanggal tanpa warna: tidak ada darah tercatat atau belum terjadi.</Text>
+          <Text style={styles.legendNote}>Ketuk tanggal untuk melihat hukumnya. Tanggal tanpa warna: tidak ada darah tercatat atau belum terjadi.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

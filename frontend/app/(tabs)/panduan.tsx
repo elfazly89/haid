@@ -21,7 +21,7 @@ const GUIDES: Guide[] = [
     content: [
       'Haid adalah darah yang keluar dari rahim wanita dalam kondisi sehat, bukan karena melahirkan atau sakit.',
       'Syarat sah haid:',
-      '• Usia minimal: genap 9 tahun Hijriyah dikurangi 15 hari (kurang dari 16 hari).',
+      '• Usia minimal: genap 9 tahun Hijriyah dikurangi 15 hari (kurang dari 16 hari). (Teks menunggu persetujuan ustadz/ustadzah.)',
       '• Minimal keluar: 24 jam (sehari semalam) — boleh tidak terus-menerus.',
       '• Maksimal masa haid: 15 hari 15 malam.',
       'Selama haid: HARAM shalat, puasa, thawaf, menyentuh & membaca Al-Qur\'an, masuk masjid, dan bersetubuh.',
@@ -91,7 +91,7 @@ const GUIDES: Guide[] = [
       '',
       '1. MUBTADA\'AH MUMAYYIZAH (haid pertama + bisa bedakan warna):',
       '   Haid = durasi darah yang lebih kuat, syarat min 24 jam & max 15 hari.',
-      '   Kuat-lemahnya relatif dalam satu siklus: hitam > merah tua > merah > coklat > kuning > keruh/flek. Merah tua dihukumi kuat bila sesudahnya coklat, tetapi lemah bila sebelumnya hitam.',
+      '   Kuat-lemahnya relatif dalam satu siklus: hitam > merah tua > merah > coklat > kuning > keruh/flek. Merah tua dihukumi kuat bila sesudahnya coklat, tetapi lemah bila sebelumnya hitam. (Teks menunggu persetujuan ustadz/ustadzah.)',
       '',
       '2. MUBTADA\'AH GHAIRU MUMAYYIZAH (haid pertama + warna sama):',
       '   Haid = 1 hari 1 malam (24 jam pertama). Sisanya istihadhoh.',
@@ -150,7 +150,7 @@ const GUIDES: Guide[] = [
     title: 'Flek (Kudrah & Shufrah)',
     short: 'Bercak coklat & kuning',
     content: [
-      'Kudrah = flek coklat. Shufrah = flek kuning. Keduanya lebih lemah daripada hitam dan merah (kuat-lemah warna selalu dibandingkan dalam satu siklus).',
+      'Kudrah = flek coklat. Shufrah = flek kuning. Keduanya lebih lemah daripada hitam dan merah (kuat-lemah warna selalu dibandingkan dalam satu siklus). (Teks menunggu persetujuan ustadz/ustadzah.)',
       'Hukum flek:',
       '• Jika flek keluar dalam rentang 15 hari sejak darah kuat pertama: DIHITUNG HAID.',
       '• Jika flek keluar di masa suci & belum genap 24 jam: ISTIHADHOH (tetap shalat, cukup wudhu).',

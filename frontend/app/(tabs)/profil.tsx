@@ -12,7 +12,7 @@ import { colors } from '../../src/theme';
 import DateInput from '../../src/DateInput';
 import HeaderBack from '../../src/HeaderBack';
 import IngatanAdatForm from '../../src/IngatanAdatForm';
-import { INGATAN_BAWAAN, IngatanAdat, alasanPenolakan, rapikanIngatan } from '../../src/fiqhTypes';
+import { INGATAN_BAWAAN, IngatanAdat, MENUNGGU_USTADZAH, alasanPenolakan, rapikanIngatan } from '../../src/fiqhTypes';
 
 /** Alert.alert tidak tampil di web. */
 function beriTahu(judul: string, pesan: string) {
@@ -125,7 +125,7 @@ export default function ProfilScreen() {
             title="Tanggal Lahir"
           />
           <Text style={styles.hint}>
-            Untuk memvalidasi usia minimal haid: genap 9 tahun Hijriyah dikurangi 15 hari (kurang dari 16 hari)
+            Untuk memvalidasi usia minimal haid: genap 9 tahun Hijriyah dikurangi 15 hari (kurang dari 16 hari).{MENUNGGU_USTADZAH}
           </Text>
 
           <Text style={styles.label}>Kebiasaan Haid (hari)</Text>
