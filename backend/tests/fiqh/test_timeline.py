@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 
 from fiqh.timeline import jam_keluar, susun_siklus
@@ -65,3 +67,60 @@ def test_catatan_berdurasi_nol_tidak_dibuang():
 def test_catatan_berdurasi_nol_bertepatan_dengan_kelahiran_tidak_dibuang():
     nol = Episode("nol", d(5), d(5), "dark_red", "haid")
     assert len(susun_siklus([nol, darah(5, 14, jenis="melahirkan")], now=d(30))) == 2
+
+
+def test_catatan_terbuka_ditutup_bila_catatan_berikutnya_14_hari_kemudian():
+    s, = susun_siklus([darah(1, None), darah(15, 17)], now=d(30))
+    assert s.episodes[0].end == d(15) and not s.masih_keluar
+
+
+def test_catatan_terbuka_tetap_terbuka_bila_catatan_berikutnya_15_hari_kemudian():
+    lama, baru = susun_siklus([darah(1, None), darah(16, 18)], now=d(30))
+    assert lama.episodes[0].end is None and lama.masih_keluar and lama.end == d(30)
+    assert baru.start == d(16) and not baru.masih_keluar
+
+
+def test_batas_15_hari_dihitung_dari_awal_catatan_terbuka_yang_digabung():
+    s, = susun_siklus([darah(1, 14), darah(13, None), darah(18, 19)], now=d(30))
+    assert not s.masih_keluar and s.end == d(20)
+
+
+@pytest.mark.parametrize("warna_dalam", ["spotting", "black"])
+def test_catatan_beda_warna_di_dalam_catatan_lain_membelahnya(warna_dalam):
+    luar = darah(1, 7)
+    s, = susun_siklus([luar, darah(3, 4, warna_dalam)], now=d(30))
+    assert [(e.color, e.start, e.end) for e in s.episodes] == [
+        ("dark_red", d(1), d(3)),
+        (warna_dalam, d(3), d(5)),
+        ("dark_red", d(5), d(8)),
+    ]
+    sebelum, _, sesudah = s.episodes
+    assert sebelum.id == sesudah.id == luar.id
+    assert sebelum.event_type == sesudah.event_type == "haid"
+    assert jam_keluar(s) == 7 * 24
+
+
+def test_catatan_bersarang_berawal_sama_tidak_menghilangkan_darah():
+    s, = susun_siklus([darah(1, 7), darah(1, 2, "spotting")], now=d(30))
+    assert [(e.color, e.start, e.end) for e in s.episodes] == [
+        ("spotting", d(1), d(3)),
+        ("dark_red", d(3), d(8)),
+    ]
+
+
+@pytest.mark.parametrize(
+    "lain",
+    [
+        [darah(3, 6, "spotting"), darah(5, 8)],
+        [darah(3, 6, "spotting"), darah(4, 4, "black")],
+        [darah(3, 4, "spotting"), darah(6, 7, "spotting")],
+        [darah(3, 6, "spotting"), darah(5, 12, "black")],
+        [darah(2, 3, "spotting"), darah(4, 5, "black"), darah(7, 7, "brown")],
+    ],
+)
+def test_jam_darah_tetap_setelah_dirapikan(lain):
+    semua = [darah(1, 10), *lain]
+    jam = {e.start + timedelta(hours=i) for e in semua for i in range(int((e.end - e.start).total_seconds() // 3600))}
+    s, = susun_siklus(semua, now=d(30))
+    assert jam_keluar(s) == len(jam)
+    assert all(a.end <= b.start for a, b in zip(s.episodes, s.episodes[1:]))
