@@ -2,7 +2,7 @@
 from ..constants import MIN_HAID_JAM
 from ..timeline import jam_keluar
 from ..types import Profil, Segmen, Siklus, Status
-from . import MENUNGGU_USTADZAH, akhir_darah, lewat_15_hari, mughni, segmen
+from . import MENUNGGU_USTADZAH, akhir_darah, belum_usia, lewat_15_hari, mughni, segmen
 
 ID = "haid_biasa"
 
@@ -16,7 +16,7 @@ class HaidBiasa:
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:
-        return s.jenis == "haid" and not lewat_15_hari(s)
+        return s.jenis == "haid" and not lewat_15_hari(s) and not belum_usia(s, p)
 
     def hitung(self, s: Siklus, p: Profil) -> list[Segmen]:
         if s.masih_keluar:

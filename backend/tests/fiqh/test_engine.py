@@ -33,7 +33,7 @@ def test_tidak_ada_aturan_melempar_lookuperror():
 
 def test_setiap_aturan_punya_id_rujukan_penjelasan():
     ids = [a.id for a in ATURAN]
-    assert len(ids) == len(set(ids)) == 7
+    assert len(ids) == len(set(ids)) == 8
     for a in ATURAN:
         assert a.rujukan and a.penjelasan
         assert all(r.url.startswith("https://shamela.ws/") for r in a.rujukan)

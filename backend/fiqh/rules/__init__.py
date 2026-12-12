@@ -1,9 +1,10 @@
 """Satu aturan per berkas. Bantuan bersama ada di sini."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from ..adat import Adat, haid_tiap_daur
 from ..constants import MAX_HAID_HARI, MAX_NIFAS_HARI, MIN_SUCI_HARI
-from ..types import Bersuci, Rujukan, Segmen, Siklus, Status
+from ..types import Bersuci, Profil, Rujukan, Segmen, Siklus, Status
+from ..usia import sebelum_usia_haid
 
 MUGHNI = "Mughni al-Muhtaj"
 MENUNGGU_USTADZAH = " (Teks menunggu persetujuan ustadz/ustadzah.)"
@@ -20,6 +21,12 @@ def segmen(start: datetime, end: datetime, status: Status, type: str, rule_id: s
 
 def akhir_darah(s: Siklus) -> datetime:
     return max(s.start, s.end)
+
+
+def belum_usia(s: Siklus, p: Profil) -> bool:
+    """Siklus haid yang mulai sebelum usia minimal; tanggalnya menurut zona pengguna."""
+    tz = timezone(timedelta(minutes=p.tz_offset_menit))
+    return s.jenis == "haid" and sebelum_usia_haid(p.birth_date, s.start.astimezone(tz).date())
 
 
 def lewat_15_hari(s: Siklus) -> bool:

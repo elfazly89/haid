@@ -88,7 +88,7 @@ def test_endpoint_check_hijri_age_success():
     data = response.json()
     assert data["is_eligible"] is True
     assert "21 Rajab 1436 H" in data["birth_date_hijri"]["formatted"]
-    assert "17 Januari 2024" in data["threshold_gregorian"]["formatted"]
+    assert "18 Januari 2024" in data["threshold_gregorian"]["formatted"]
 
 
 def test_endpoint_check_hijri_age_young_child():

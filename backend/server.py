@@ -26,6 +26,7 @@ from fiqh.constants import MAX_HAID_HARI
 from fiqh.engine import evaluate
 from fiqh.rules import MENUNGGU_USTADZAH
 from fiqh.types import Episode, Profil
+from fiqh.usia import sebelum_usia_haid, tanggal_boleh_haid, tanggal_genap_9_hijriyah
 from stats import perkiraan_haid_berikutnya, rata_lama_haid
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -53,7 +54,6 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")
 # ============================================================
 # FIQH CONSTANTS (Madzhab Syafi'i). Batas hukum lainnya ada di fiqh/constants.py.
 # ============================================================
-MIN_USIA_HAID_DAYS = 8 * 365 + 8 * 30 + 23  # ~8th 8m 23d masehi
 DEFAULT_KEBIASAAN_HAID = 7  # hari (fallback)
 
 
@@ -340,13 +340,10 @@ def log_ke_episode(log: dict) -> Episode:
 
 
 def user_ke_profil(user: dict, tz_offset_menit: int = 0) -> Profil:
-    try:
-        birth_date = date.fromisoformat(user["birth_date"]) if user.get("birth_date") else None
-    except ValueError:
-        birth_date = None
+    birth_date = tanggal_lahir(user.get("birth_date"))
     tz = timezone(timedelta(minutes=tz_offset_menit))
     riwayat = []
-    for p in user.get("previous_haid_periods") or []:
+    for p in riwayat_cukup_usia(user):
         try:  # tanggal inklusif di zona pengguna -> [awal, akhir)
             awal = datetime.combine(date.fromisoformat(p["start"][:10]), datetime.min.time(), tz)
             akhir = datetime.combine(date.fromisoformat(p["end"][:10]), datetime.min.time(), tz) + timedelta(days=1)
@@ -362,15 +359,29 @@ def user_ke_profil(user: dict, tz_offset_menit: int = 0) -> Profil:
     )
 
 
-def is_eligible_haid(birth_date_str: Optional[str], at: datetime) -> bool:
-    """Cek usia minimal haid (~8 tahun 8 bulan 23 hari masehi)."""
-    if not birth_date_str:
-        return True  # asumsikan eligible jika tidak diisi
+def tanggal_lahir(birth_date_str: Optional[str]) -> Optional[date]:
     try:
-        bd = datetime.fromisoformat(birth_date_str).replace(tzinfo=timezone.utc)
-    except Exception:
-        return True
-    return (at - bd).days >= MIN_USIA_HAID_DAYS
+        return date.fromisoformat(birth_date_str.strip()[:10]) if birth_date_str else None
+    except ValueError:
+        return None
+
+
+def is_eligible_haid(birth_date_str: Optional[str], at: datetime) -> bool:
+    """Cek usia minimal haid; True bila tanggal lahir tidak diisi (lihat fiqh/usia.py)."""
+    return not sebelum_usia_haid(tanggal_lahir(birth_date_str), at.date())
+
+
+def riwayat_cukup_usia(user: dict) -> list:
+    """Isian manual haid lalu, tanpa yang mulai sebelum usia minimal haid."""
+    lahir = tanggal_lahir(user.get("birth_date"))
+
+    def cukup(p) -> bool:
+        try:
+            return not sebelum_usia_haid(lahir, date.fromisoformat(p["start"][:10]))
+        except (KeyError, TypeError, ValueError):
+            return True  # isian rusak dilewati oleh pembacanya
+
+    return [p for p in user.get("previous_haid_periods") or [] if cukup(p)]
 
 
 def analyze_cycle(
@@ -388,7 +399,7 @@ def analyze_cycle(
 
     # Riwayat manual (previous_haid_periods) untuk statistik dan perkiraan
     riwayat = []
-    for p in user.get("previous_haid_periods") or []:
+    for p in riwayat_cukup_usia(user):
         try:
             riwayat.append((
                 datetime.fromisoformat(p["start"]).replace(tzinfo=timezone.utc),
@@ -574,7 +585,7 @@ async def create_log(data: BloodLogCreate, current=Depends(get_current_user), db
         if not is_eligible_haid(current.get("birth_date"), start_dt):
             raise HTTPException(
                 status_code=422,
-                detail="Belum mencapai usia minimal haid (~8 tahun 8 bulan 23 hari). Darah dihukumi istihadhoh/penyakit."
+                detail="Belum mencapai usia minimal haid (9 tahun Hijriyah kurang tidak sampai 16 hari). Darah dihukumi istihadhoh/penyakit."
             )
 
     log_id = str(uuid.uuid4())
@@ -744,7 +755,13 @@ async def simulate(data: SimulationRequest):
             else:
                 explanations.append("Dihukumi Haid berdasarkan ketentuan kaidah Fikih Syafi'i.")
         elif p_class == "ISTIHADHOH":
-            if p_type == "kurang_24jam":
+            if p_type == "belum_usia":
+                explanations.append(
+                    "Dihukumi Istihadhoh (darah penyakit) karena darah mulai keluar sebelum usia minimal haid, "
+                    "yaitu 9 tahun Hijriyah kurang tidak sampai 16 hari. Darah ini tidak dihitung sebagai haid."
+                    + MENUNGGU_USTADZAH
+                )
+            elif p_type == "kurang_24jam":
                 explanations.append(
                     "Dihukumi Istihadhoh (darah penyakit) karena total akumulasi keluarnya darah kurang dari 24 jam (batas minimal sahnya haid)."
                 )
@@ -772,7 +789,7 @@ async def simulate(data: SimulationRequest):
         elif p_class == "NIFAS":
             if p_type == "nifas_tamyiz":
                 explanations.append(
-                    "Darah setelah melahirkan melewati 60 hari, tetapi darah kuat yang keluar sejak melahirkan tidak "
+                    "Darah setelah melahirkan melewati 60 hari, tetapi darah kuat yang keluar sejak darah pertama keluar tidak "
                     "lebih dari 60 hari: darah kuat itu dihukumi Nifas, darah lemah sesudahnya Istihadhoh."
                     + MENUNGGU_USTADZAH
                 )
@@ -938,17 +955,11 @@ def calculate_hijri_age_and_threshold(birth_date_str: str) -> dict:
     total_days_lived = (today - b_date).days
 
     # 2. Genap 9 tahun Hijriyah
-    target_9_year = h_birth.year + 9
-    target_9_month = h_birth.month
-    max_day_9 = Hijri(target_9_year, target_9_month, 1).month_length()
-    target_9_day = min(h_birth.day, max_day_9)
+    g_9exact = tanggal_genap_9_hijriyah(b_date)
+    h_9exact = Gregorian.fromdate(g_9exact).to_hijri()
 
-    h_9exact = Hijri(target_9_year, target_9_month, target_9_day)
-    g_9exact_obj = h_9exact.to_gregorian()
-    g_9exact = date(*g_9exact_obj.datetuple())
-
-    # 3. Batas minimal usia haid menurut Madzhab Syafi'i: 9 tahun Hijriyah kurang 16 hari
-    threshold_masehi = g_9exact - timedelta(days=16)
+    # 3. Batas minimal usia haid (fiqh/usia.py, sama dengan yang dipakai engine)
+    threshold_masehi = tanggal_boleh_haid(b_date)
     threshold_hijri = Gregorian.fromdate(threshold_masehi).to_hijri()
 
     is_eligible = today >= threshold_masehi
@@ -978,7 +989,7 @@ def calculate_hijri_age_and_threshold(birth_date_str: str) -> dict:
         status_type = "eligible"
         fiqh_explanation = (
             "Alhamdulillah, perempuan ini telah mencapai batas usia minimal haid menurut Madzhab Syafi'i "
-            "(yaitu genap 9 tahun Qamariyah/Hijriyah kurang tidak lebih dari 16 hari). "
+            "(yaitu genap 9 tahun Qamariyah/Hijriyah kurang tidak sampai 16 hari). "
             "Darah yang keluar sah dihukumi sebagai HAID apabila memenuhi syarat minimal 24 jam dan "
             "tidak melampaui batas maksimal 15 hari."
         )
@@ -987,7 +998,7 @@ def calculate_hijri_age_and_threshold(birth_date_str: str) -> dict:
         status_type = "not_eligible"
         fiqh_explanation = (
             "Belum mencapai batas usia minimal haid menurut Madzhab Syafi'i "
-            "(yaitu genap 9 tahun Qamariyah/Hijriyah kurang tidak lebih dari 16 hari). "
+            "(yaitu genap 9 tahun Qamariyah/Hijriyah kurang tidak sampai 16 hari). "
             "Apabila keluar darah pada usia ini, darah tersebut TIDAK sah dihukumi haid, "
             "melainkan dihukumi sebagai darah penyakit/rusak (Fasad/Istihadhoh). "
             "Kewajiban ibadah shalat dan puasa tetap wajib ditunaikan."
