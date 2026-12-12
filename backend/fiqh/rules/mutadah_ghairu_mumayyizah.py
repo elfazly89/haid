@@ -1,5 +1,6 @@
 """Pernah haid, darah lewat 15 hari, tanpa tamyiz: kembali ke adat tiap daur."""
 from ..adat import adat_terakhir
+from ..ihtiyath import lupa_adat
 from ..tamyiz import cari_tamyiz
 from ..types import Profil, Segmen, Siklus
 from . import MENUNGGU_USTADZAH, lewat_15_hari, menurut_adat, mughni
@@ -21,7 +22,7 @@ class MutadahGhairuMumayyizah:
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:
-        return p.ingatan == "ingat_semua" and lewat_15_hari(s) and p.pernah_haid and cari_tamyiz(s) is None
+        return not lupa_adat(s, p) and lewat_15_hari(s) and p.pernah_haid and cari_tamyiz(s) is None
 
     def hitung(self, s: Siklus, p: Profil) -> list[Segmen]:
         return menurut_adat(s, adat_terakhir(p, s.start), "mutadah", ID)

@@ -11,6 +11,9 @@ class Status(str, Enum):
     RAGU = "RAGU"
 
 
+INGATAN = ("ingat_semua", "lupa_semua", "ingat_qadr", "ingat_waktu")
+
+
 class Bersuci(str, Enum):
     TIDAK_SHALAT = "tidak_shalat"
     WUDHU = "wudhu"
@@ -49,6 +52,10 @@ class Profil:
     jendela: tuple[int, int] | None = None  # rentang hari daur (inklusif) tempat haid; None = seluruh daur
     qadr_hari: int | None = None  # lama haid yang diingat
     hari_mulai: int | None = None  # hari daur tempat haid dimulai
+
+    def __post_init__(self):
+        if self.ingatan not in INGATAN:
+            raise ValueError(f"ingatan tidak dikenal: {self.ingatan!r}; pilihan: {', '.join(INGATAN)}")
 
 
 @dataclass(frozen=True)

@@ -17,16 +17,16 @@ class IngatWaktuLupaQadr:
         "(darahnya istihadhah), karena itu paling lama haid. Di antaranya hari ragu: mungkin haid, "
         "suci, atau berhenti, sehingga ia seperti haid dalam jima', menyentuh mushaf, dan membaca "
         "Al-Qur'an di luar shalat, seperti suci dalam shalat dan puasa, dan mandi untuk setiap "
-        "shalat fardhu. Pada hari pertama yang yakin suci sesudahnya, ia mandi sekali. Bila daurnya "
+        "shalat fardhu. Pada hari pertama yang yakin suci sesudahnya, ia mandi sekali. Di waktu bersih di sela darah ia tidak mandi, kecuali sekali saat bersih dimulai. Haid tidak dihitung sebelum darah keluar: bila darah datang sesudah waktu haid yang mungkin dimulai, haid dihitung dari awal darah. Bila daurnya "
         "kurang dari 30 hari, haid paling lama dikurangi agar suci tetap 15 hari." + MENUNGGU_USTADZAH
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:
-        return (p.ingatan == "ingat_waktu" and not ihtiyath.kurang(p)
+        return (p.ingatan == "ingat_waktu" and not ihtiyath.kurang(p) and ihtiyath.lupa_adat(s, p)
                 and lewat_15_hari(s) and p.pernah_haid and cari_tamyiz(s) is None)
 
     def hitung(self, s: Siklus, p: Profil) -> list[Segmen]:
-        return ihtiyath.menurut_ihtiyath(s, p, ihtiyath.kandidat_waktu(p), ID)
+        return ihtiyath.menurut_ihtiyath(s, p, ihtiyath.kandidat_waktu(p), ID, ihtiyath.geser_waktu)
 
 
 ATURAN = IngatWaktuLupaQadr()

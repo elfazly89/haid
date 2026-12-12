@@ -48,6 +48,19 @@ def test_hari_mulai_di_luar_daur_tidak_sah():
 
 def test_haid_melintasi_akhir_daur():
     # Mulai hari ke-28 dari daur 30: hari ke-1 dan seterusnya di daur berikutnya bisa haid.
-    h = evaluate([darah(1, 40)], profil(hari_mulai=28), now=d(50))
+    # Sebelum hari ke-28 pertama tidak ada kandidat: darah belum keluar di daur sebelumnya.
+    h = evaluate([darah(1, 50)], profil(hari_mulai=28), now=d(60))
     st = [x.status for x in h.hari]
-    assert st[27] == HAID and st[28] == RAGU and st[0] == RAGU and st[12] == Status.ISTIHADHAH
+    assert st[:27] == [Status.ISTIHADHAH] * 27
+    assert st[27] == HAID and st[28:42] == [RAGU] * 14 and st[42] == Status.ISTIHADHAH
+
+
+def test_darah_mulai_malam_haid_yakin_24_jam():
+    # Darah mulai pukul 20.00 hari ke-1: haid yakin 24 jam darinya, bukan 4 jam.
+    from fiqh.types import Episode
+    e = Episode("x", d(1, 20), d(21), "dark_red", "haid")
+    h = evaluate([e], profil(), now=d(40))
+    assert [(s.status, s.start, s.end) for s in h.segmen[:3]] == [
+        (HAID, d(1, 20), d(2, 20)), (RAGU, d(2, 20), d(16, 20)), (Status.ISTIHADHAH, d(16, 20), d(17))]
+    # Ragu: mandi tiap fardhu; hari suci yakin pertama: mandi sekali, hari berikutnya wudhu.
+    assert [s.bersuci for s in h.segmen[1:4]] == [MANDI, MANDI, Bersuci.WUDHU]

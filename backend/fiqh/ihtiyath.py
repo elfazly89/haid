@@ -7,19 +7,23 @@ dalam ibadah (Mughni 1/292). Hari ragu yang bisa menjadi saat berhentinya haid (
 akhir salah satu kandidat) mewajibkan mandi tiap shalat fardhu; selain itu wudhu.
 
 Hafal sebagian hanya bermanfaat bila panjang daur dan awalnya diketahui; selain itu ia
-seperti lupa semuanya (Mughni 1/293, tanbih).
+seperti lupa semuanya (Mughni 1/293, tanbih). Lupa adat berarti tidak ada haid sah yang
+diketahui: bila riwayat memuat haid yang terlihat, ia mu'tadah (Mughni 1/289).
 """
 from datetime import datetime, time, timedelta, timezone
 
-from .constants import MAX_HAID_HARI, MIN_SUCI_HARI
-from .types import Bersuci, Profil, Segmen, Siklus, Status
+from .constants import MAX_HAID_HARI, MIN_HAID_JAM, MIN_SUCI_HARI
+from .types import INGATAN, Bersuci, Profil, Segmen, Siklus, Status
 
-INGATAN = ("ingat_semua", "lupa_semua", "ingat_qadr", "ingat_waktu")
+__all__ = ["INGATAN", "klasifikasi", "kurang", "lupa_adat", "menurut_ihtiyath"]
+
+HARI = timedelta(days=1)
 MIN_DAUR_HARI = 1 + MIN_SUCI_HARI  # sehari semalam haid + 15 hari suci
+Rentang = tuple[datetime, datetime]
 
 
 def klasifikasi(kandidat: list[tuple[int, int]], daur: int) -> list[tuple[Status, Bersuci]]:
-    """Status dan cara bersuci tiap hari daur (indeks 0 = hari ke-1).
+    """Status dan cara bersuci tiap hari daur (indeks 0 = hari ke-1), darah terus keluar.
 
     Kandidat yang melewati akhir daur berlanjut ke awal daur (haid di daur berikutnya).
     Tanpa kandidat: semua hari ragu dan mandi (lupa semuanya). Hari suci yakin sesudah
@@ -44,6 +48,16 @@ def klasifikasi(kandidat: list[tuple[int, int]], daur: int) -> list[tuple[Status
         else:
             hasil.append((Status.RAGU, bersuci))
     return hasil
+
+
+def lupa_adat(s: Siklus, p: Profil) -> bool:
+    """Mengaku lupa dan tidak ada haid sah di riwayat sebelum siklus ini."""
+    if p.ingatan == "ingat_semua":
+        return False
+    return not any(
+        timedelta(hours=MIN_HAID_JAM) <= b - a <= timedelta(days=MAX_HAID_HARI) and b <= s.start
+        for a, b in p.riwayat
+    )
 
 
 def _daur_kurang(p: Profil) -> list[str]:
@@ -84,32 +98,116 @@ def kandidat_waktu(p: Profil) -> list[tuple[int, int]]:
     return [(p.hari_mulai, p.hari_mulai + n - 1) for n in range(1, paling_lama + 1)]
 
 
-TYPE = {Status.HAID: "ihtiyath_haid", Status.RAGU: "ihtiyath_ragu", Status.ISTIHADHAH: "ihtiyath_suci"}
+def geser_qadr(grup: list[Rentang], mulai: datetime) -> list[Rentang]:
+    """Daur pertama: haid tidak mulai sebelum darah. Kandidat yang selesai sebelum darah
+    gugur; yang sudah mulai saat darah datang dipindah ke awal darah, lamanya tetap
+    (seperti adat.py: waktu adat sudah lewat, haid dari awal darah)."""
+    hasil: list[Rentang] = []
+    for a, b in grup:
+        if b <= mulai:
+            continue
+        if a < mulai:
+            a, b = mulai, mulai + (b - a)
+        if (a, b) not in hasil:
+            hasil.append((a, b))
+    return hasil
 
 
-def menurut_ihtiyath(s: Siklus, p: Profil, kandidat: list[tuple[int, int]] | None, rule_id: str) -> list[Segmen]:
-    """Darah siklus dibagi per tanggal di zona pengguna, diberi status dari `klasifikasi`.
+def geser_waktu(grup: list[Rentang], mulai: datetime) -> list[Rentang]:
+    """Daur pertama, awal yang diingat sudah lewat saat darah datang: haid dari awal darah
+    (minimal 24 jam darinya), lamanya tetap tidak diketahui. Bila darah datang sesudah
+    semua kandidat selesai, tidak ada haid di daur itu."""
+    awal = grup[0][0]
+    if awal >= mulai:
+        return grup
+    if max(b for _, b in grup) <= mulai:
+        return []
+    return [(mulai, mulai + (b - a)) for a, b in grup]
 
-    `kandidat` None: lupa semuanya, tanpa daur. Suci yakin selama darah keluar adalah
-    istihadhah. Hari berurutan yang sama status dan cara bersucinya digabung.
+
+TYPE = "ihtiyath_haid", "ihtiyath_ragu", "ihtiyath_suci"
+
+
+def menurut_ihtiyath(s: Siklus, p: Profil, kandidat: list[tuple[int, int]] | None, rule_id: str, geser=None) -> list[Segmen]:
+    """Status darah siklus menurut kandidat yang dipetakan ke waktu, daur demi daur.
+
+    `kandidat` None: lupa semuanya, semua waktu ragu. Kandidat dari daur sebelum siklus
+    tidak dipakai (belum ada darah); daur pertama disesuaikan dengan `geser`.
+
+    Cara bersuci: selama darah keluar di waktu ragu, mandi tiap fardhu bila haid mungkin
+    berhenti dalam 24 jam terakhir (lupa semua: selalu); hari pertama suci yakin sesudah
+    akhir kandidat: mandi sekali. Waktu bersih di tengah darah yang terputus: tidak mandi,
+    kecuali sekali di hari pertama bersihnya bila sebelumnya mungkin haid (Mughni 1/290-291).
     """
     tz = timezone(timedelta(minutes=p.tz_offset_menit))
-    kelas = None if kandidat is None else klasifikasi(kandidat, p.daur_hari)
     akhir = max(s.start, s.end)
-    hasil: list[Segmen] = []
-    t = s.start
+    darah = sorted((e.start, e.end or s.end) for e in s.episodes if (e.end or s.end) > e.start)
+
+    def tengah_malam(t: datetime) -> datetime:
+        return datetime.combine(t.astimezone(tz).date(), time(), tz)
+
+    grup: list[list[Rentang]] = []
+    if kandidat is not None:
+        tgl0 = s.start.astimezone(tz).date()
+        k = (tgl0 - p.daur_mulai).days // p.daur_hari
+        pertama = True
+        while True:
+            awal_daur = datetime.combine(p.daur_mulai + timedelta(days=k * p.daur_hari), time(), tz)
+            if awal_daur >= akhir:
+                break
+            g = [(awal_daur + (a - 1) * HARI, awal_daur + b * HARI) for a, b in kandidat]
+            if pertama:
+                g, pertama = geser(g, s.start), False
+            grup.append(g)
+            k += 1
+    semua = [x for g in grup for x in g]
+
+    titik = {s.start, akhir}
+    titik |= {t for x in semua for t in x if s.start < t < akhir}
+    titik |= {t for x in darah for t in x if s.start < t < akhir}
+    t = tengah_malam(s.start) + HARI
     while t < akhir:
-        tgl = t.astimezone(tz).date()
-        b = min(datetime.combine(tgl + timedelta(days=1), time(), tz), akhir)
-        if kelas is None:
-            status, bersuci = Status.RAGU, Bersuci.MANDI
-        else:
-            status, bersuci = kelas[(tgl - p.daur_mulai).days % p.daur_hari]
-        if status == Status.SUCI:
+        titik.add(t)
+        t += HARI
+    titik = sorted(titik)
+
+    def status_pada(t: datetime) -> Status:
+        if kandidat is None:
+            return Status.RAGU
+        if any(g and all(a <= t < b for a, b in g) for g in grup):
+            return Status.HAID
+        return Status.RAGU if any(a <= t < b for a, b in semua) else Status.SUCI
+
+    def baru_berhenti(t: datetime) -> bool:
+        """Haid mungkin berhenti dalam 24 jam terakhir (waktu ragu: mandi tiap fardhu)."""
+        return any(t - HARI < b <= t for _, b in semua)
+
+    def berhenti_hari_ini(t: datetime) -> bool:
+        """Haid mungkin berhenti hari ini sebelum `t` (suci yakin: mandi sekali)."""
+        return any(b <= t and b.astimezone(tz).date() == t.astimezone(tz).date() for _, b in semua)
+
+    hasil: list[Segmen] = []
+    for t0, t1 in zip(titik, titik[1:]):
+        status = status_pada(t0)
+        keluar = next((x for x in darah if x[0] <= t0 < x[1]), None)
+        if status == Status.HAID:
+            bersuci = Bersuci.TIDAK_SHALAT
+        elif keluar is not None:
+            mandi = kandidat is None or (baru_berhenti(t0) if status == Status.RAGU else berhenti_hari_ini(t0))
+            bersuci = Bersuci.MANDI if mandi else Bersuci.WUDHU
+        else:  # bersih di antara darah
+            awal_bersih = max(b for _, b in darah if b <= t0)
+            hari_pertama = t0.astimezone(tz).date() == awal_bersih.astimezone(tz).date()
+            mungkin_haid = status_pada(awal_bersih - timedelta(microseconds=1)) != Status.SUCI
+            # Haid tidak berhenti di tengah bersih (bersih di antara darah haid ikut haid),
+            # jadi hanya awal bersih yang mungkin menjadi saat berhenti.
+            mandi = hari_pertama and mungkin_haid
+            bersuci = Bersuci.MANDI if mandi else Bersuci.WUDHU
+        if status == Status.SUCI and keluar is not None:
             status = Status.ISTIHADHAH
-        if hasil and hasil[-1].status == status and hasil[-1].bersuci == bersuci:
-            hasil[-1] = Segmen(hasil[-1].start, b, status, TYPE[status], rule_id, bersuci, s.episodes[0].id)
+        jenis = TYPE[0] if status == Status.HAID else TYPE[1] if status == Status.RAGU else TYPE[2]
+        if hasil and hasil[-1].status == status and hasil[-1].bersuci == bersuci and hasil[-1].end == t0:
+            hasil[-1] = Segmen(hasil[-1].start, t1, status, jenis, rule_id, bersuci, s.episodes[0].id)
         else:
-            hasil.append(Segmen(t, b, status, TYPE[status], rule_id, bersuci, s.episodes[0].id))
-        t = b
+            hasil.append(Segmen(t0, t1, status, jenis, rule_id, bersuci, s.episodes[0].id))
     return hasil

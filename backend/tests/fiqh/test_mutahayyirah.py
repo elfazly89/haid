@@ -74,3 +74,32 @@ def test_penjelasan_menyebut_larangan_dan_khilaf():
     from fiqh.rules.mutahayyirah import ATURAN
     for kata in ("jima'", "mushaf", "membaca Al-Qur'an", "shalat", "puasa", "khilaf", "menunggu persetujuan"):
         assert kata in ATURAN.penjelasan
+
+
+def test_haid_terlihat_di_riwayat_menjadikannya_mutadah():
+    # Mughni 1/289: mutahayyirah adalah yang lupa adatnya; haid d1-6 diketahui engine.
+    h = evaluate([darah(1, 6), darah(40, 70)], Profil(pernah_haid=True, ingatan="lupa_semua"), now=d(80))
+    assert [s.rule_id for s in h.segmen][-1] == "mutadah_ghairu_mumayyizah"
+    assert Status.RAGU not in {x.status for x in h.hari}
+
+
+def test_riwayat_isian_menjadikannya_mutadah():
+    p = Profil(pernah_haid=True, ingatan="ingat_qadr", qadr_hari=5, riwayat=((d(1), d(6)),))
+    h = evaluate([darah(40, 70)], p, now=d(80))
+    assert {s.rule_id for s in h.segmen} == {"mutadah_ghairu_mumayyizah"}
+
+
+def test_darah_terputus_tidak_mandi_di_waktu_bersih():
+    # Mughni 1/290-291: yang darahnya terputus tidak wajib mandi di waktu bersih; sekali
+    # di hari pertama bersih, karena haid mungkin berhenti di sana.
+    h = evaluate([darah(1, 10), darah(13, 25)], Profil(pernah_haid=True, ingatan="lupa_semua"), now=d(40))
+    assert [(x.status, x.bersuci) for x in h.hari[9:13]] == [
+        (Status.RAGU, Bersuci.MANDI), (Status.RAGU, Bersuci.MANDI),
+        (Status.RAGU, Bersuci.WUDHU), (Status.RAGU, Bersuci.MANDI)]
+    assert {s.rule_id for s in h.segmen} == {"mutahayyirah"}
+
+
+def test_ingatan_tidak_dikenal_ditolak():
+    import pytest
+    with pytest.raises(ValueError, match="ingatan"):
+        Profil(ingatan="lupa")

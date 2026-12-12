@@ -12,7 +12,9 @@ SIKLUS_HARI = 28
 
 def _haid_tetap(segmen: list[Segmen]) -> list[Segmen]:
     """Haid yang sudah tetap, bukan yang masih berjalan."""
-    return [s for s in segmen if s.status == Status.HAID and s.type != "haid_aktif"]
+    # Haid yakin dari ihtiyath bukan haid yang diketahui lama dan waktunya.
+    return [s for s in segmen if s.status == Status.HAID and s.type != "haid_aktif"
+            and not s.type.startswith("ihtiyath_")]
 
 
 def perkiraan_haid_berikutnya(segmen: list[Segmen], riwayat, now: datetime) -> datetime | None:

@@ -55,8 +55,8 @@ def test_daur_mulai_sesudah_darah_dihitung_mundur():
 def test_jendela_kosong_berarti_seluruh_daur():
     h = evaluate([darah(1, 20)], profil(jendela=None), now=d(40))
     assert HAID not in {x.status for x in h.hari}
-    # Hari ke-1 bisa sesudah haid (26,30) daur sebelumnya; hari ke-6 sesudah (1,5).
-    assert [x.bersuci for x in h.hari[:7]] == [MANDI] + [WUDHU] * 4 + [MANDI] * 2
+    # Hari ke-6 dan ke-7 sesudah (1,5) dan (2,6). Tidak ada kandidat sebelum darah.
+    assert [x.bersuci for x in h.hari[:7]] == [WUDHU] * 5 + [MANDI] * 2
 
 
 def test_jendela_lebih_pendek_dari_qadr_tidak_sah():
@@ -75,3 +75,35 @@ def test_tanggal_menurut_zona_pengguna():
     assert h.segmen[1].start == d(2) - timedelta(hours=7)
     assert h.hari[0].tanggal == date(2026, 1, 1) and h.hari[5].status == HAID
     assert h.segmen[1].start.astimezone(timezone(timedelta(minutes=wib))).hour == 0
+
+
+def test_darah_mulai_di_tengah_jendela():
+    # Darah mulai hari ke-4: kandidat (2,6) dan (3,7) tidak mungkin; haid yakin hari 6-8.
+    h = evaluate([darah(4, 30)], profil(), now=d(40))
+    st = [(x.tanggal.day, x.status, x.bersuci) for x in h.hari[:8]]
+    assert st == [
+        (4, RAGU, WUDHU), (5, RAGU, WUDHU),
+        (6, HAID, Bersuci.TIDAK_SHALAT), (7, HAID, Bersuci.TIDAK_SHALAT), (8, HAID, Bersuci.TIDAK_SHALAT),
+        (9, RAGU, MANDI), (10, RAGU, MANDI), (11, Status.ISTIHADHAH, MANDI)]
+
+
+def test_darah_mulai_sesudah_jendela_haid_di_daur_berikutnya():
+    # Darah hari ke-15: jendela daur ini sudah lewat; istihadhah sampai jendela berikutnya.
+    h = evaluate([darah(15, 45)], profil(), now=d(50))
+    st = [x.status for x in h.hari]
+    assert st[:17] == [Status.ISTIHADHAH] * 17  # hari 15-31
+    assert st[17] == RAGU and st[21] == HAID  # hari 32 ragu, hari 36 haid yakin
+
+
+def test_bersih_di_hari_ragu_hanya_mandi_sekali():
+    # Darah d1-7, bersih d8-9, darah lagi d10-30: hari 8 mandi (awal bersih), hari 9 wudhu
+    # walaupun kandidat (4,8) berakhir di awalnya.
+    h = evaluate([darah(1, 7), darah(10, 30)], profil(), now=d(40))
+    assert [(x.status, x.bersuci) for x in h.hari[7:9]] == [(RAGU, MANDI), (RAGU, WUDHU)]
+
+
+def test_haid_yakin_tidak_masuk_statistik():
+    from stats import perkiraan_haid_berikutnya, rata_lama_haid
+    h = evaluate([darah(1, 40)], profil(), now=d(50))
+    assert rata_lama_haid(h.segmen, [], 7) == (7, 0)
+    assert perkiraan_haid_berikutnya(h.segmen, [], d(50)) is None
