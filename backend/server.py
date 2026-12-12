@@ -307,8 +307,11 @@ class SimulationLogItem(RentangWaktu):
 MIN_TZ_MENIT, MAX_TZ_MENIT = -720, 840
 
 
+MAX_LOG_SIMULASI = 200  # /simulate terbuka tanpa login dan biayanya kuadratik
+
+
 class SimulationRequest(IngatanAdat):
-    logs: List[SimulationLogItem]
+    logs: List[SimulationLogItem] = Field(max_length=MAX_LOG_SIMULASI)
     has_history: bool = True
     kebiasaan_haid_hari: int = Field(DEFAULT_KEBIASAAN_HAID, ge=1, le=MAX_HAID_HARI)
     birth_date: Optional[str] = None

@@ -625,3 +625,20 @@ def test_keterangan_hari_semua_status():
 def test_simulate_tolak_daur_mulai_minggu_iso():
     r = client.post("/api/simulate", json={"logs": DARAH_20_HARI, "daur_mulai": "2026-W01-1"})
     assert r.status_code == 422
+
+
+# --- /simulate terbuka tanpa login: jumlah catatan dibatasi ---
+
+def _banyak_log(n):
+    from datetime import datetime, timedelta, timezone
+    t0 = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    return [{"start_time": (t0 + timedelta(days=3 * i)).isoformat(),
+             "end_time": (t0 + timedelta(days=3 * i, hours=5)).isoformat()} for i in range(n)]
+
+
+def test_api_simulate_tolak_lebih_dari_200_catatan():
+    assert client.post("/api/simulate", json={"logs": _banyak_log(201)}).status_code == 422
+
+
+def test_api_simulate_terima_200_catatan():
+    assert client.post("/api/simulate", json={"logs": _banyak_log(200)}).status_code == 200
