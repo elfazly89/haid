@@ -3,7 +3,7 @@ from bisect import insort_left
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from .constants import MIN_SUCI_HARI
+from .constants import MIN_SUCI_HARI, WARNA_KUAT
 from .types import Episode, Siklus
 
 KELAHIRAN = ("melahirkan", "keguguran")
@@ -44,6 +44,24 @@ def _akhir(ep: Episode, now: datetime) -> datetime:
     return ep.end or max(now, ep.start)
 
 
+def _urutan(ep: Episode) -> tuple:
+    """Kunci urut yang tidak bergantung pada urutan masukan.
+
+    Awal sama: tertutup terpanjang dulu, terbuka terakhir. Rentang sama: yang belakangan
+    menang, yaitu kelahiran lalu warna kuat.
+    """
+    return (
+        ep.start,
+        ep.end is None,
+        timedelta(0) if ep.end is None else ep.start - ep.end,
+        ep.event_type in KELAHIRAN,
+        ep.color in WARNA_KUAT,
+        ep.color,
+        ep.event_type,
+        ep.id,
+    )
+
+
 def _rapikan(episodes: list[Episode]) -> list[Episode]:
     """Urutkan dan hilangkan tumpang tindih. Catatan kelahiran tidak diubah.
 
@@ -52,30 +70,33 @@ def _rapikan(episodes: list[Episode]) -> list[Episode]:
     digabung. Warna berbeda: catatan lebih awal dipotong di awal catatan berikutnya,
     atau dibelah bila catatan berikutnya berada di dalamnya.
     """
-    antrean = sorted(episodes, key=lambda e: e.start)
+    antrean = sorted(episodes, key=_urutan)
     hasil: list[Episode] = []
     terbuka_sejak = None  # awal catatan terbuka terakhir, juga setelah digabung
+    tertutup_sampai = None  # akhir pasti yang sudah digabung ke catatan terbuka
     while antrean:
         ep = antrean.pop(0)
         asli = lama = hasil[-1] if hasil else None
         if lama and lama.event_type not in KELAHIRAN:
             if lama.end is None and ep.start - terbuka_sejak < timedelta(days=MIN_SUCI_HARI):
-                hasil[-1] = lama = replace(lama, end=ep.start)
+                akhir = max(ep.start, tertutup_sampai or ep.start)
+                hasil[-1] = lama = replace(lama, end=akhir)
             if lama.end is not None and ep.start < lama.end:
                 if ep.event_type not in KELAHIRAN:
                     if ep.color == lama.color:
                         akhir = None if ep.end is None else max(lama.end, ep.end)
                         hasil[-1] = replace(lama, end=akhir)
                         if ep.end is None:
-                            terbuka_sejak = ep.start
+                            terbuka_sejak, tertutup_sampai = ep.start, lama.end
                         continue
                     if ep.end is not None and ep.end < lama.end:
                         # sisa catatan lama diproses lagi setelah catatan di dalamnya
-                        insort_left(antrean, replace(lama, start=ep.end), key=lambda e: e.start)
+                        insort_left(antrean, replace(lama, start=ep.end), key=_urutan)
                 hasil[-1] = replace(lama, end=ep.start)
             if hasil[-1] is not asli and hasil[-1].end is not None and hasil[-1].end <= hasil[-1].start:
                 hasil.pop()  # dipotong sampai habis
         if ep.end is None:
             terbuka_sejak = ep.start
+        tertutup_sampai = None
         hasil.append(ep)
     return hasil

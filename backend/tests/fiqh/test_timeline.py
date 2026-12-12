@@ -1,3 +1,4 @@
+import random
 from datetime import timedelta
 
 import pytest
@@ -124,3 +125,51 @@ def test_jam_darah_tetap_setelah_dirapikan(lain):
     s, = susun_siklus(semua, now=d(30))
     assert jam_keluar(s) == len(jam)
     assert all(a.end <= b.start for a, b in zip(s.episodes, s.episodes[1:]))
+
+
+@pytest.mark.parametrize("urutan", [1, -1])
+def test_awal_sama_catatan_terbuka_tidak_hilang(urutan):
+    catatan = [darah(1, None), darah(1, 2, "spotting")][::urutan]
+    s, = susun_siklus(catatan, now=d(10))
+    assert s.masih_keluar and s.end == d(10) and jam_keluar(s) == 9 * 24
+
+
+@pytest.mark.parametrize("urutan", [1, -1])
+def test_awal_sama_warna_bersarang_tidak_hilang(urutan):
+    catatan = [darah(1, 2, "spotting"), darah(1, 7)][::urutan]
+    s, = susun_siklus(catatan, now=d(30))
+    assert [(e.color, e.start, e.end) for e in s.episodes] == [
+        ("spotting", d(1), d(3)),
+        ("dark_red", d(3), d(8)),
+    ]
+
+
+@pytest.mark.parametrize("urutan", [1, -1])
+@pytest.mark.parametrize("lemah", ["spotting", "red"])
+def test_rentang_sama_warna_kuat_yang_dipakai(urutan, lemah):
+    catatan = [darah(1, 3, "black"), darah(1, 3, lemah)][::urutan]
+    s, = susun_siklus(catatan, now=d(30))
+    assert [e.color for e in s.episodes] == ["black"]
+
+
+def test_hasil_tidak_bergantung_urutan_masukan():
+    catatan = [
+        darah(1, None),
+        darah(1, 2, "spotting"),
+        darah(1, 4, "black"),
+        darah(1, 4, "brown"),
+        darah(3, 4, "spotting"),
+        darah(3, 8),
+        darah(3, 3, jenis="melahirkan"),
+        darah(30, None, "black"),
+        darah(30, None, "spotting"),
+    ]
+    acuan = susun_siklus(catatan, now=d(40))
+    acak = random.Random(0)
+    for _ in range(200):
+        assert susun_siklus(acak.sample(catatan, len(catatan)), now=d(40)) == acuan
+
+
+def test_gabungan_dengan_catatan_terbuka_tidak_melupakan_akhir_tertutup():
+    s, = susun_siklus([darah(1, 10), darah(3, None), darah(5, 6)], now=d(30))
+    assert s.end == d(11) and jam_keluar(s) == 10 * 24 and not s.masih_keluar
