@@ -8,6 +8,11 @@ from fiqh.timeline import susun_siklus
 from fiqh.types import Profil, Siklus
 from helpers import d, darah
 
+PROFIL_IHTIYATH = [
+    Profil(pernah_haid=True, ingatan=i, daur_mulai=date(2026, 1, 1), daur_hari=30, qadr_hari=5, hari_mulai=1)
+    for i in ("lupa_semua", "ingat_qadr", "ingat_waktu")
+] + [Profil(pernah_haid=True, ingatan="ingat_qadr"), Profil(ingatan="lupa_semua")]
+
 
 def test_tepat_satu_aturan():
     for eps in (
@@ -20,7 +25,7 @@ def test_tepat_satu_aturan():
         [darah(1, None)],
         [darah(1, 16, "black"), darah(17, 20, "spotting")],
     ):
-        for p in (Profil(), Profil(pernah_haid=True)):
+        for p in (Profil(), Profil(pernah_haid=True), *PROFIL_IHTIYATH):
             for s in susun_siklus(eps, d(40)):
                 pilih(s, p)
 
@@ -33,7 +38,7 @@ def test_tidak_ada_aturan_melempar_lookuperror():
 
 def test_setiap_aturan_punya_id_rujukan_penjelasan():
     ids = [a.id for a in ATURAN]
-    assert len(ids) == len(set(ids)) == 7
+    assert len(ids) == len(set(ids)) == 10
     for a in ATURAN:
         assert a.rujukan and a.penjelasan
         assert all(r.url.startswith("https://shamela.ws/") for r in a.rujukan)

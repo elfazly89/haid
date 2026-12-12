@@ -53,6 +53,10 @@ def evaluate(episodes: list[Episode], profil: Profil, now: datetime) -> Hasil:
             if s is None:
                 continue
         aturan = pilih(s, profil)
+        # Aturan boleh melaporkan isian profil yang kurang (misalnya ingatan adat).
+        for x in getattr(aturan, "kurang", lambda s, p: [])(s, profil):
+            if x not in data_kurang:
+                data_kurang.append(x)
         hasil = aturan.hitung(s, profil)
         segmen += hasil
         catat(aturan)

@@ -21,7 +21,7 @@ class MutadahGhairuMumayyizah:
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:
-        return lewat_15_hari(s) and p.pernah_haid and cari_tamyiz(s) is None
+        return p.ingatan == "ingat_semua" and lewat_15_hari(s) and p.pernah_haid and cari_tamyiz(s) is None
 
     def hitung(self, s: Siklus, p: Profil) -> list[Segmen]:
         return menurut_adat(s, adat_terakhir(p, s.start), "mutadah", ID)

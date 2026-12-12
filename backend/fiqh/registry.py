@@ -3,10 +3,13 @@ from typing import Protocol
 
 from .rules import (
     haid_biasa,
+    ingat_qadr_lupa_waktu,
+    ingat_waktu_lupa_qadr,
     mubtadaah_ghairu_mumayyizah,
     mubtadaah_mumayyizah,
     mutadah_ghairu_mumayyizah,
     mutadah_mumayyizah,
+    mutahayyirah,
     nifas,
     nifas_lewat_60,
 )
@@ -31,6 +34,9 @@ ATURAN: tuple[Aturan, ...] = (
     mubtadaah_ghairu_mumayyizah.ATURAN,
     mutadah_mumayyizah.ATURAN,
     mutadah_ghairu_mumayyizah.ATURAN,
+    mutahayyirah.ATURAN,
+    ingat_qadr_lupa_waktu.ATURAN,
+    ingat_waktu_lupa_qadr.ATURAN,
 )
 
 

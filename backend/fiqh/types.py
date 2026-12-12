@@ -41,6 +41,14 @@ class Profil:
     # Lama nifas terakhir yang terlihat (berhenti dalam 60 hari, atau tamyiz), dalam hari.
     # Diisi engine dari kelahiran sebelumnya; kelahiran tanpa darah tidak dihitung.
     adat_nifas_hari: float | None = None
+    # Ingatan adat bagi mustahadhah tanpa tamyiz (Mughni 1/289-293), lihat ihtiyath.py:
+    # "ingat_semua" | "lupa_semua" | "ingat_qadr" (ingat lama) | "ingat_waktu" (ingat awal).
+    ingatan: str = "ingat_semua"
+    daur_mulai: date | None = None  # tanggal (zona pengguna) hari ke-1 suatu daur
+    daur_hari: int | None = None  # panjang daur (haid + suci)
+    jendela: tuple[int, int] | None = None  # rentang hari daur (inklusif) tempat haid; None = seluruh daur
+    qadr_hari: int | None = None  # lama haid yang diingat
+    hari_mulai: int | None = None  # hari daur tempat haid dimulai
 
 
 @dataclass(frozen=True)
