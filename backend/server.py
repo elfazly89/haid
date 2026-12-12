@@ -16,6 +16,11 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 from typing import List, Optional, Literal
 from datetime import datetime, date, timedelta, timezone
 from hijridate import Hijri, Gregorian
+import sys
+
+# Vercel membangun berkas ini dari akar repo; pastikan paket fiqh di sebelahnya terlihat.
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fiqh.constants import MAX_HAID_HARI
 from fiqh.engine import evaluate

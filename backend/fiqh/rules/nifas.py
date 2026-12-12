@@ -1,4 +1,8 @@
-"""Darah setelah melahirkan atau keguguran: nifas sampai 60 hari."""
+"""Darah setelah melahirkan atau keguguran: nifas sampai 60 hari.
+
+Sementara: darah lewat 60 hari seluruhnya istihadhah. Menurut Raudhah 1/177 darah itu
+dipilah dengan tamyiz atau adat seperti haid; Task 9 yang menerapkannya.
+"""
 from datetime import timedelta
 
 from ..constants import MAX_NIFAS_HARI
@@ -10,11 +14,11 @@ ID = "nifas"
 
 class Nifas:
     id = ID
-    # Belum dibaca ulang; halaman ini yang ditunjuk rencana Task 9.
-    rujukan = (Rujukan("Raudhah ath-Thalibin", "1/178", "https://shamela.ws/book/499/176"),)
+    rujukan = (Rujukan("Raudhah ath-Thalibin", "1/177", "https://shamela.ws/book/499/175"),)
     penjelasan = (
         "Darah yang keluar setelah melahirkan atau keguguran adalah nifas, paling lama 60 hari. "
-        "Lewat 60 hari dihukumi istihadhah." + MENUNGGU_USTADZAH
+        "Untuk sementara, darah lewat 60 hari dihitung istihadhah; aplikasi belum membedakannya "
+        "dengan tamyiz atau kebiasaan nifas." + MENUNGGU_USTADZAH
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:
