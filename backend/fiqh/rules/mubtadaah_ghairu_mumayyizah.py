@@ -11,7 +11,7 @@ class MubtadaahGhairuMumayyizah:
     rujukan = (mughni("1/286", 202),)
     penjelasan = (
         "Perempuan yang baru pertama haid, darahnya lewat 15 hari dan tidak bisa dibedakan "
-        "kuat-lemahnya: haidnya sehari semalam dari awal darah, sisanya istihadhah."
+        "kuat-lemahnya (atau syarat tamyiznya tidak terpenuhi): haidnya sehari semalam dari awal darah, sisanya istihadhah."
         + MENUNGGU_USTADZAH
     )
 

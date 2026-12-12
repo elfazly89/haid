@@ -34,12 +34,12 @@ def kembali_ke_hari(s: Siklus, hari: int, type: str, rule_id: str) -> list[Segme
     return hasil
 
 
-def menurut_tamyiz(s: Siklus, kuat: tuple[datetime, datetime], rule_id: str) -> list[Segmen]:
-    """Darah kuat haid; darah lemah sebelum dan sesudahnya istihadhah."""
-    mulai, akhir = kuat
-    hasil = [segmen(mulai, akhir, Status.HAID, "mumayyizah_haid", rule_id, s)]
-    if s.start < mulai:
-        hasil.append(segmen(s.start, mulai, Status.ISTIHADHAH, "darah_lemah", rule_id, s))
-    if akhir < akhir_darah(s):
-        hasil.append(segmen(akhir, akhir_darah(s), Status.ISTIHADHAH, "darah_lemah", rule_id, s))
+def menurut_tamyiz(s: Siklus, kuat: list[tuple[datetime, datetime]], rule_id: str) -> list[Segmen]:
+    """Tiap rentang darah kuat haid; darah lemah di luarnya istihadhah."""
+    hasil = [segmen(a, b, Status.HAID, "mumayyizah_haid", rule_id, s) for a, b in kuat]
+    awal = s.start
+    for mulai, akhir in [*kuat, (akhir_darah(s), akhir_darah(s))]:
+        if awal < mulai:
+            hasil.append(segmen(awal, mulai, Status.ISTIHADHAH, "darah_lemah", rule_id, s))
+        awal = akhir
     return hasil

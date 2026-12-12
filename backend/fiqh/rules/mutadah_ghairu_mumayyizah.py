@@ -11,7 +11,7 @@ class MutadahGhairuMumayyizah:
     rujukan = (mughni("1/287", 203),)
     penjelasan = (
         "Perempuan yang sudah punya kebiasaan haid, darahnya lewat 15 hari dan tidak bisa "
-        "dibedakan kuat-lemahnya: haidnya sepanjang kebiasaannya dari awal darah, sisanya "
+        "dibedakan kuat-lemahnya (atau syarat tamyiznya tidak terpenuhi): haidnya sepanjang kebiasaannya dari awal darah, sisanya "
         "istihadhah." + MENUNGGU_USTADZAH
     )
 

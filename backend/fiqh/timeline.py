@@ -3,7 +3,7 @@ from bisect import insort_left
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from .constants import MIN_SUCI_HARI, WARNA_KUAT
+from .constants import MIN_SUCI_HARI, PERINGKAT_WARNA
 from .types import Episode, Siklus
 
 KELAHIRAN = ("melahirkan", "keguguran")
@@ -51,15 +51,14 @@ def _urutan(ep: Episode) -> tuple:
     """Kunci urut yang tidak bergantung pada urutan masukan.
 
     Awal sama: tertutup terpanjang dulu, terbuka terakhir. Rentang sama: yang belakangan
-    menang, yaitu kelahiran lalu warna kuat.
+    menang, yaitu kelahiran lalu warna terkuat.
     """
     return (
         ep.start,
         ep.end is None,
         timedelta(0) if ep.end is None else ep.start - ep.end,
         ep.event_type in KELAHIRAN,
-        ep.color in WARNA_KUAT,
-        ep.color,
+        PERINGKAT_WARNA.get(ep.color, 0),
         ep.event_type,
         ep.id,
     )

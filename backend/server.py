@@ -705,7 +705,7 @@ async def simulate(data: SimulationRequest):
         if p_class == "HAID":
             if p_type == "mumayyizah_haid":
                 explanations.append(
-                    "Darah kuat (Hitam/Merah Tua) dihukumi Haid pada wanita Mustahadhah Mumayyizah karena memenuhi syarat tamyiz (mencapai 24 jam dan tidak melebihi 15 hari)."
+                    "Darah kuat (warna terkuat dalam siklus ini) dihukumi Haid pada wanita Mustahadhah Mumayyizah karena memenuhi syarat tamyiz (mencapai 24 jam dan tidak melebihi 15 hari)."
                 )
             elif p_type in ("mutadah", "mubtadaah"):
                 explanations.append(
@@ -728,7 +728,7 @@ async def simulate(data: SimulationRequest):
                 )
             elif p_type == "darah_lemah":
                 explanations.append(
-                    "Darah lemah (Coklat/Kuning/Flek) dihukumi Istihadhoh pada Mustahadhah Mumayyizah karena darah kuat telah ditetapkan sebagai haid."
+                    "Darah lemah (lebih muda dari warna terkuat dalam siklus ini) dihukumi Istihadhoh pada Mustahadhah Mumayyizah karena darah kuat telah ditetapkan sebagai haid."
                 )
             elif p_type in ("lewat_15hari", "nifas_lewat"):
                 explanations.append(

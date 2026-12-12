@@ -10,9 +10,13 @@ class MutadahMumayyizah:
     id = ID
     rujukan = (mughni("1/288", 204),)
     penjelasan = (
-        "Perempuan yang sudah punya kebiasaan haid dan darahnya lewat 15 hari, tetapi bisa "
-        "membedakan darah kuat dan lemah: yang dipakai tamyiz, bukan kebiasaan. Darah kuat "
-        "haid, darah lemah istihadhah." + MENUNGGU_USTADZAH
+        "Perempuan yang sudah punya kebiasaan haid dan darahnya lewat 15 hari, tetapi bisa membedakan darah kuat dan lemah: yang dipakai tamyiz, bukan kebiasaan. "
+        "Darah kuat adalah warna terkuat yang keluar dalam siklus itu (hitam, lalu merah tua, "
+        "coklat, kuning, flek); warna di bawahnya darah lemah. Tamyiz sah bila darah kuat "
+        "minimal 24 jam dan maksimal 15 hari, dan bila darah lemah disusul darah kuat lagi, "
+        "darah lemah di antaranya minimal 15 hari berturut-turut. Bila sah, darah kuat haid "
+        "dan darah lemah istihadhah; bila tidak, ia dianggap tidak bisa membedakan."
+        + MENUNGGU_USTADZAH
     )
 
     def berlaku(self, s: Siklus, p: Profil) -> bool:

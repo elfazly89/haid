@@ -10,8 +10,12 @@ class MubtadaahMumayyizah:
     id = ID
     rujukan = (mughni("1/285", 201),)
     penjelasan = (
-        "Perempuan yang baru pertama haid dan darahnya lewat 15 hari, tetapi bisa membedakan "
-        "darah kuat dan lemah: darah kuat (24 jam s.d. 15 hari) haid, darah lemah istihadhah."
+        "Perempuan yang baru pertama haid dan darahnya lewat 15 hari, tetapi bisa membedakan darah kuat dan lemah. "
+        "Darah kuat adalah warna terkuat yang keluar dalam siklus itu (hitam, lalu merah tua, "
+        "coklat, kuning, flek); warna di bawahnya darah lemah. Tamyiz sah bila darah kuat "
+        "minimal 24 jam dan maksimal 15 hari, dan bila darah lemah disusul darah kuat lagi, "
+        "darah lemah di antaranya minimal 15 hari berturut-turut. Bila sah, darah kuat haid "
+        "dan darah lemah istihadhah; bila tidak, ia dianggap tidak bisa membedakan."
         + MENUNGGU_USTADZAH
     )
 
