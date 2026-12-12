@@ -298,7 +298,7 @@ export default function CekUsiaScreen() {
                 </Text>
                 <Text style={styles.dalilArti}>
                   "Batas minimal usia perempuan mengalami haid adalah 9 tahun qamariyah secara taqribi (perkiraan),
-                  maka tidak mengapa jika kurang tidak lebih dari 16 hari." (Kitab Fathul Qorib & Syarah Al-Iqna')
+                  maka tidak mengapa bila kurangnya kurang dari 16 hari." Jadi usia minimal: genap 9 tahun Hijriyah dikurangi 15 hari. (Kitab Fathul Qorib & Syarah Al-Iqna')
                 </Text>
               </View>
             </View>

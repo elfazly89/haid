@@ -149,7 +149,7 @@ export default function CatatScreen() {
             </View>
 
             <Text style={styles.hint}>
-              Hitam & Merah Tua = darah kuat • Coklat/Kuning/Flek = darah lemah
+              {"Kuat-lemah warna dibandingkan dalam satu siklus: Hitam > Merah Tua > Coklat > Kuning > Flek"}
             </Text>
 
             <Text style={styles.section}>Catatan (opsional)</Text>

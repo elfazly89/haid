@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert,
-  ActivityIndicator,
+  ActivityIndicator, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -11,6 +11,14 @@ import type { PreviousHaidPeriod } from '../../src/auth';
 import { colors } from '../../src/theme';
 import DateInput from '../../src/DateInput';
 import HeaderBack from '../../src/HeaderBack';
+import IngatanAdatForm from '../../src/IngatanAdatForm';
+import { INGATAN_BAWAAN, IngatanAdat, alasanPenolakan, rapikanIngatan } from '../../src/fiqhTypes';
+
+/** Alert.alert tidak tampil di web. */
+function beriTahu(judul: string, pesan: string) {
+  if (Platform.OS === 'web') window.alert(`${judul}: ${pesan}`);
+  else Alert.alert(judul, pesan);
+}
 
 export default function ProfilScreen() {
   const { user, signOut, updateProfile } = useAuth();
@@ -21,6 +29,7 @@ export default function ProfilScreen() {
   const [prevList, setPrevList] = useState<PreviousHaidPeriod[]>(user?.previous_haid_periods || []);
   const [newStart, setNewStart] = useState('');
   const [newEnd, setNewEnd] = useState('');
+  const [ingatan, setIngatan] = useState<IngatanAdat>(user?.ingatan_adat || INGATAN_BAWAAN);
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
@@ -40,10 +49,11 @@ export default function ProfilScreen() {
         birth_date: birthDate || undefined,
         kebiasaan_haid_hari: k,
         previous_haid_periods: prevList,
+        ingatan_adat: rapikanIngatan(ingatan),
       } as any);
-      Alert.alert('Tersimpan', 'Profil berhasil diperbarui');
+      beriTahu('Tersimpan', 'Profil berhasil diperbarui');
     } catch (e: any) {
-      Alert.alert('Gagal', e?.response?.data?.detail || 'Gagal menyimpan');
+      beriTahu('Gagal', alasanPenolakan(e) || 'Gagal menyimpan. Periksa koneksi lalu coba lagi.');
     } finally {
       setSaving(false);
     }
@@ -115,7 +125,7 @@ export default function ProfilScreen() {
             title="Tanggal Lahir"
           />
           <Text style={styles.hint}>
-            Untuk memvalidasi usia minimal haid (~8 tahun 8 bulan 23 hari)
+            Untuk memvalidasi usia minimal haid: genap 9 tahun Hijriyah dikurangi 15 hari (kurang dari 16 hari)
           </Text>
 
           <Text style={styles.label}>Kebiasaan Haid (hari)</Text>
@@ -129,6 +139,8 @@ export default function ProfilScreen() {
           <Text style={styles.hint}>
             Digunakan untuk kasus Mu'tadah Ghairu Mumayyizah saat darah lewat 15 hari.
           </Text>
+
+          <IngatanAdatForm value={ingatan} onChange={setIngatan} testIDPrefix="profil-ingatan" />
 
           <TouchableOpacity
             testID="profil-save-button"

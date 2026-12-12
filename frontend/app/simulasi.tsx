@@ -31,7 +31,26 @@ import { id as localeId } from 'date-fns/locale';
 
 import { api, tzOffsetMenit } from '../src/api';
 import { colors, statusLabel, bloodColorLabel } from '../src/theme';
-import { BloodColor, SimulationRange, SimulationResult, petaHarian } from '../src/fiqhTypes';
+import {
+  BloodColor, FiqhDay, IngatanAdat, INGATAN_BAWAAN, SimulationRange, SimulationResult,
+  alasanPenolakan, keteranganBersuci, petaHarian, rapikanIngatan,
+} from '../src/fiqhTypes';
+import IngatanAdatForm from '../src/IngatanAdatForm';
+
+/** Tanggal berurutan dengan status dan cara bersuci yang sama digabung. */
+function rentangBersuci(days: FiqhDay[]): { awal: string; akhir: string; hari: FiqhDay }[] {
+  const hasil: { awal: string; akhir: string; hari: FiqhDay }[] = [];
+  for (const d of days) {
+    const akhir = hasil[hasil.length - 1];
+    if (akhir && akhir.hari.status === d.status && akhir.hari.bersuci === d.bersuci
+        && differenceInCalendarDays(parseISO(d.date), parseISO(akhir.akhir)) === 1) {
+      akhir.akhir = d.date;
+    } else {
+      hasil.push({ awal: d.date, akhir: d.date, hari: d });
+    }
+  }
+  return hasil;
+}
 
 const AVAILABLE_COLORS: BloodColor[] = ['dark_red', 'black', 'brown', 'yellow', 'spotting'];
 
@@ -44,6 +63,7 @@ export default function SimulasiScreen() {
   // Fiqh Case Parameters
   const [hasHistory, setHasHistory] = useState<boolean>(true); // Mu'tadah vs Mubtada'ah
   const [kebiasaanHari, setKebiasaanHari] = useState<number>(7);
+  const [ingatan, setIngatan] = useState<IngatanAdat>(INGATAN_BAWAAN);
 
   // Active color chosen for drawing ranges
   const [activeColor, setActiveColor] = useState<BloodColor>('dark_red');
@@ -175,6 +195,7 @@ export default function SimulasiScreen() {
     setPendingStartDate(null);
     setHasHistory(true);
     setKebiasaanHari(7);
+    setIngatan(INGATAN_BAWAAN);
     setResult(null);
   };
 
@@ -221,6 +242,7 @@ export default function SimulasiScreen() {
         has_history: hasHistory,
         kebiasaan_haid_hari: kebiasaanHari,
         tz_offset_menit: tzOffsetMenit(),
+        ...(hasHistory ? rapikanIngatan(ingatan) : {}),
       });
 
       const data = res.data;
@@ -232,11 +254,17 @@ export default function SimulasiScreen() {
         periods: data.periods || [],
         fiqh_explanations: data.fiqh_explanations || [],
         dayClassification: petaHarian(data.days),
+        days: data.days || [],
+        data_kurang: data.data_kurang || [],
       });
     } catch (e) {
-      console.warn('Backend API /simulate unavailable:', e);
+      console.warn('Backend API /simulate gagal:', e);
       setResult(null);
-      const msg = 'Simulasi butuh koneksi ke server. Periksa internet lalu coba lagi.';
+      // 422: isian ditolak, tampilkan alasannya; selain itu masalah koneksi atau server.
+      const alasan = alasanPenolakan(e);
+      const msg = alasan
+        ? `Isian simulasi ditolak: ${alasan}`
+        : 'Simulasi butuh koneksi ke server. Periksa internet lalu coba lagi.';
       if (Platform.OS === 'web') window.alert(msg);
       else Alert.alert('Peringatan', msg);
     } finally {
@@ -327,6 +355,14 @@ export default function SimulasiScreen() {
                 </TouchableOpacity>
               </View>
             </View>
+          )}
+
+          {hasHistory && (
+            <IngatanAdatForm
+              value={ingatan}
+              onChange={(v) => { setIngatan(v); setResult(null); }}
+              testIDPrefix="sim-ingatan"
+            />
           )}
         </View>
 
@@ -613,6 +649,32 @@ export default function SimulasiScreen() {
               <Ionicons name="information-circle-outline" size={20} color={colors.primaryDark} />
               <Text style={styles.instructionText}>{result.instruksi}</Text>
             </View>
+
+            {/* Cara bersuci per rentang tanggal: hari ragu (mandi tiap fardhu) dibedakan dari mandi sekali */}
+            {result.days.some((d) => d.status === 'RAGU' || d.bersuci === 'mandi') && (
+              <View style={styles.explanationsSection} testID="sim-bersuci">
+                <Text style={styles.explanationsTitle}>Cara Bersuci per Tanggal:</Text>
+                {rentangBersuci(result.days).map((r) => (
+                  <View key={r.awal} style={styles.explanationItem}>
+                    <View style={[styles.chipColorDot, { backgroundColor: colors.status[r.hari.status], marginTop: 4 }]} />
+                    <Text style={styles.explanationText}>
+                      {format(parseISO(r.awal), 'd MMM', { locale: localeId })}
+                      {r.akhir !== r.awal ? ` - ${format(parseISO(r.akhir), 'd MMM', { locale: localeId })}` : ''}
+                      {` (${statusLabel[r.hari.status]}): ${keteranganBersuci(r.hari)}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {result.data_kurang.some((x) => ['daur', 'qadr_hari', 'jendela', 'hari_mulai'].includes(x)) && (
+              <View style={styles.instructionBox} testID="sim-ingatan-kurang">
+                <Ionicons name="alert-circle-outline" size={20} color={colors.danger} />
+                <Text style={styles.instructionText}>
+                  Isian ingatan kebiasaan belum lengkap atau tidak cocok, sehingga dihitung seperti lupa semua.
+                </Text>
+              </View>
+            )}
 
             {/* Fiqh Explanations according to Madzhab Syafi'i */}
             {result.fiqh_explanations.length > 0 && (

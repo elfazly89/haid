@@ -120,7 +120,7 @@ export default function RegisterScreen() {
               maxDate={new Date()}
               title="Tanggal Lahir"
             />
-            <Text style={styles.hint}>Untuk memvalidasi usia minimal haid (~8 th 8 bl 23 hr)</Text>
+            <Text style={styles.hint}>Untuk memvalidasi usia minimal haid: genap 9 tahun Hijriyah dikurangi 15 hari (kurang dari 16 hari)</Text>
 
             <Text style={styles.label}>Kebiasaan Haid (hari)</Text>
             <TextInput

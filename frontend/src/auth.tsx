@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { api, loadToken, setToken } from './api';
+import type { IngatanAdat } from './fiqhTypes';
 
 export type PreviousHaidPeriod = {
   start: string; // YYYY-MM-DD
@@ -15,6 +16,7 @@ export type User = {
   has_history: boolean;
   previous_haid_periods: PreviousHaidPeriod[];
   created_at: string;
+  ingatan_adat?: IngatanAdat;
 };
 
 type AuthContextType = {

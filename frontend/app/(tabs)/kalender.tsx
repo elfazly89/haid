@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api, tzOffsetMenit } from '../../src/api';
-import { DayStatus, FiqhDay, petaHarian } from '../../src/fiqhTypes';
+import { DayStatus, FiqhDay, keteranganBersuci, petaHarian } from '../../src/fiqhTypes';
 import { colors, statusLabel } from '../../src/theme';
 import {
   addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
@@ -40,6 +40,7 @@ export default function KalenderScreen() {
 
   // Satu status per tanggal (yyyy-MM-dd), dihitung backend di zona waktu perangkat.
   const dayClassification = useMemo(() => petaHarian(days), [days]);
+  const dayInfo = useMemo(() => Object.fromEntries(days.map((d) => [d.date, d])), [days]);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -51,6 +52,8 @@ export default function KalenderScreen() {
 
   const selectedKey = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : null;
   const selectedClassification = selectedKey ? dayClassification[selectedKey] : null;
+  const selectedInfo: FiqhDay | null = selectedKey ? dayInfo[selectedKey] || null : null;
+  const selectedFuture = selectedKey ? selectedKey > format(new Date(), 'yyyy-MM-dd') : false;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -130,16 +133,22 @@ export default function KalenderScreen() {
             <Text style={styles.selectedLabel}>
               {format(selectedDate, 'EEEE, d MMMM yyyy', { locale: localeId })}
             </Text>
-            {selectedClassification ? (
-              <View style={styles.selectedBadge}>
-                <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[selectedClassification] }]} />
-                <Text style={styles.selectedStatus}>{statusLabel[selectedClassification]}</Text>
-              </View>
+            {selectedClassification && selectedInfo ? (
+              <>
+                <View style={styles.selectedBadge}>
+                  <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[selectedClassification] }]} />
+                  <Text style={styles.selectedStatus}>{statusLabel[selectedClassification]}</Text>
+                </View>
+                <Text style={styles.selectedBersuci} testID="selected-day-bersuci">{keteranganBersuci(selectedInfo)}</Text>
+              </>
+            ) : selectedFuture ? (
+              <Text style={styles.selectedBersuci} testID="selected-day-kosong">
+                Tanggal ini belum terjadi, jadi belum ada hukumnya.
+              </Text>
             ) : (
-              <View style={styles.selectedBadge}>
-                <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR.SUCI }]} />
-                <Text style={styles.selectedStatus}>Suci</Text>
-              </View>
+              <Text style={styles.selectedBersuci} testID="selected-day-kosong">
+                Tidak ada darah tercatat pada tanggal ini.
+              </Text>
             )}
           </View>
         )}
@@ -147,12 +156,15 @@ export default function KalenderScreen() {
         {/* Legend */}
         <View style={styles.legend}>
           <Text style={styles.legendTitle}>Keterangan Warna</Text>
-          {(['HAID', 'NIFAS', 'ISTIHADHOH', 'SUCI'] as const).map((s) => (
+          {(['HAID', 'NIFAS', 'RAGU', 'ISTIHADHOH', 'SUCI'] as const).map((s) => (
             <View key={s} style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: STATUS_COLOR[s] }]} />
-              <Text style={styles.legendText}>{statusLabel[s]}</Text>
+              <Text style={styles.legendText}>
+                {statusLabel[s]}{s === 'RAGU' ? ' (mungkin haid, mungkin suci: tetap shalat & puasa)' : ''}
+              </Text>
             </View>
           ))}
+          <Text style={styles.legendNote}>Tanggal tanpa warna: tidak ada darah tercatat atau belum terjadi.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -195,6 +207,7 @@ const styles = StyleSheet.create({
   selectedBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
   selectedStatus: { fontSize: 18, fontWeight: '700', color: colors.text },
+  selectedBersuci: { fontSize: 13, color: colors.text, marginTop: 8, lineHeight: 19 },
 
   errorCard: {
     backgroundColor: colors.surface, borderRadius: 24, padding: 24, alignItems: 'center', gap: 12,
@@ -208,5 +221,6 @@ const styles = StyleSheet.create({
   legendTitle: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 10 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 },
   legendDot: { width: 14, height: 14, borderRadius: 7 },
-  legendText: { fontSize: 13, color: colors.text },
+  legendText: { fontSize: 13, color: colors.text, flex: 1 },
+  legendNote: { fontSize: 11, color: colors.textSecondary, marginTop: 8, fontStyle: 'italic' },
 });

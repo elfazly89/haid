@@ -12,8 +12,8 @@ import uuid
 import bcrypt
 import jwt
 from pathlib import Path
-from pydantic import BaseModel, EmailStr, Field, model_validator
-from typing import List, Optional, Literal
+from pydantic import BaseModel, EmailStr, Field, StrictInt, StrictStr, ValidationError, model_validator
+from typing import List, Optional, Literal, Tuple
 from datetime import datetime, date, timedelta, timezone
 from hijridate import Hijri, Gregorian
 import sys
@@ -22,16 +22,17 @@ import sys
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from fiqh.constants import MAX_HAID_HARI
+from fiqh.constants import MAX_HAID_HARI, MIN_SUCI_HARI
 from fiqh.engine import evaluate
+from fiqh.ihtiyath import MIN_DAUR_HARI
 from fiqh.rules import MENUNGGU_USTADZAH
-from fiqh.types import Episode, Profil
+from fiqh.types import INGATAN, Episode, Profil
 from fiqh.usia import sebelum_usia_haid, tanggal_boleh_haid, tanggal_genap_9_hijriyah
 from stats import perkiraan_haid_berikutnya, rata_lama_haid
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base, relationship
-from sqlalchemy import Column, String, Integer, Boolean, JSON, ForeignKey, select, update, delete
+from sqlalchemy import Column, String, Integer, Boolean, JSON, ForeignKey, select, update, delete, inspect, text
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -71,6 +72,7 @@ class UserDB(Base):
     hashed_password = Column(String, nullable=False)
     has_history = Column(Boolean, default=False)
     created_at = Column(String, nullable=False)
+    ingatan_adat = Column(JSON, nullable=True)  # lihat IngatanAdat; NULL = ingat semua
 
     logs = relationship("BloodLogDB", back_populates="user", cascade="all, delete-orphan")
 
@@ -104,7 +106,8 @@ def user_to_dict(user: UserDB) -> dict:
         "previous_haid_periods": user.previous_haid_periods or [],
         "hashed_password": user.hashed_password,
         "has_history": user.has_history,
-        "created_at": user.created_at
+        "created_at": user.created_at,
+        "ingatan_adat": getattr(user, "ingatan_adat", None),
     }
 
 
@@ -160,6 +163,72 @@ class RentangWaktu(BaseModel):
         return self
 
 
+MAX_DAUR_HARI = 366
+
+
+class IngatanAdat(BaseModel):
+    """Apa yang diingat mustahadhah tentang kebiasaan haidnya (field `Profil`, lihat fiqh/ihtiyath.py).
+
+    Isian boleh belum lengkap (engine melaporkannya di `data_kurang`), tetapi nilai yang
+    diisi harus mungkin: di luar batas atau saling bertentangan ditolak dengan 422.
+    """
+    ingatan: StrictStr = "ingat_semua"
+    daur_mulai: Optional[StrictStr] = None  # YYYY-MM-DD: hari ke-1 suatu daur
+    daur_hari: Optional[StrictInt] = Field(None, ge=MIN_DAUR_HARI, le=MAX_DAUR_HARI)  # haid + suci
+    jendela: Optional[Tuple[StrictInt, StrictInt]] = None  # hari daur (inklusif) tempat haid
+    qadr_hari: Optional[StrictInt] = Field(None, ge=1, le=MAX_HAID_HARI)
+    hari_mulai: Optional[StrictInt] = Field(None, ge=1, le=MAX_DAUR_HARI)
+
+    @model_validator(mode="after")
+    def _cek_ingatan(self):
+        if self.ingatan not in INGATAN:
+            raise ValueError(f"ingatan harus salah satu dari: {', '.join(INGATAN)}")
+        if self.daur_mulai is not None:
+            if len(self.daur_mulai) != 10:
+                raise ValueError("daur_mulai harus tanggal YYYY-MM-DD")
+            try:
+                tgl = date.fromisoformat(self.daur_mulai)
+            except ValueError:
+                raise ValueError(f"daur_mulai bukan tanggal yang ada: {self.daur_mulai!r}")
+            if not MIN_TAHUN <= tgl.year <= MAX_TAHUN:
+                raise ValueError(f"Tahun daur_mulai harus {MIN_TAHUN}-{MAX_TAHUN}")
+        daur, q = self.daur_hari, self.qadr_hari
+        if self.hari_mulai is not None and daur is not None and self.hari_mulai > daur:
+            raise ValueError("hari_mulai tidak boleh melebihi panjang daur")
+        if q is not None and daur is not None and q + MIN_SUCI_HARI > daur:
+            raise ValueError(f"Panjang daur harus sedikitnya lama haid + {MIN_SUCI_HARI} hari suci")
+        if self.jendela is not None:
+            a, b = self.jendela
+            if not 1 <= a <= b:
+                raise ValueError("jendela harus [hari awal, hari akhir] dengan 1 <= awal <= akhir")
+            if daur is not None and b > daur:
+                raise ValueError("jendela tidak boleh melewati akhir daur")
+            if q is not None and b - a + 1 < q:
+                raise ValueError("jendela harus sedikitnya selama lama haid")
+        self.ke_profil()  # Profil memeriksa ingatan sekali lagi
+        return self
+
+    def ke_profil(self) -> dict:
+        """Argumen kata kunci untuk `Profil`."""
+        return {
+            "ingatan": self.ingatan,
+            "daur_mulai": date.fromisoformat(self.daur_mulai) if self.daur_mulai else None,
+            "daur_hari": self.daur_hari,
+            "jendela": tuple(self.jendela) if self.jendela else None,
+            "qadr_hari": self.qadr_hari,
+            "hari_mulai": self.hari_mulai,
+        }
+
+
+def ingatan_tersimpan(user: dict) -> IngatanAdat:
+    """Ingatan adat dari kolom JSON; kosong atau rusak dibaca sebagai ingat semua."""
+    try:
+        return IngatanAdat.model_validate(user.get("ingatan_adat") or {})
+    except ValidationError:
+        logging.getLogger(__name__).warning("ingatan_adat tersimpan tidak sah, dibaca sebagai bawaan")
+        return IngatanAdat()
+
+
 class UserRegister(BaseModel):
     email: EmailStr
     password: str
@@ -183,6 +252,7 @@ class UserOut(BaseModel):
     has_history: bool = False
     previous_haid_periods: List[PreviousHaidPeriod] = []
     created_at: str
+    ingatan_adat: IngatanAdat = IngatanAdat()
 
 
 class TokenOut(BaseModel):
@@ -221,6 +291,7 @@ class UserProfileUpdate(BaseModel):
     birth_date: Optional[str] = None
     kebiasaan_haid_hari: Optional[int] = Field(None, ge=1, le=MAX_HAID_HARI)
     previous_haid_periods: Optional[List[PreviousHaidPeriod]] = None
+    ingatan_adat: Optional[IngatanAdat] = None  # tidak dikirim = tidak diubah; dikirim = diganti utuh
 
 
 class SimulationLogItem(RentangWaktu):
@@ -234,7 +305,7 @@ class SimulationLogItem(RentangWaktu):
 MIN_TZ_MENIT, MAX_TZ_MENIT = -720, 840
 
 
-class SimulationRequest(BaseModel):
+class SimulationRequest(IngatanAdat):
     logs: List[SimulationLogItem]
     has_history: bool = True
     kebiasaan_haid_hari: int = Field(DEFAULT_KEBIASAAN_HAID, ge=1, le=MAX_HAID_HARI)
@@ -311,6 +382,7 @@ def user_to_out(user: dict) -> UserOut:
         has_history=has_history,
         previous_haid_periods=prev,
         created_at=user["created_at"],
+        ingatan_adat=ingatan_tersimpan(user),
     )
 
 
@@ -356,6 +428,7 @@ def user_ke_profil(user: dict, tz_offset_menit: int = 0) -> Profil:
         riwayat=tuple(riwayat),
         pernah_haid=bool(riwayat) or riwayat_dipercaya(user),
         tz_offset_menit=tz_offset_menit,
+        **ingatan_tersimpan(user).ke_profil(),
     )
 
 
@@ -433,6 +506,7 @@ def analyze_cycle(
             "periods": [],
             "days": [],
             "stats": {"avg_haid_days": round(avg, 1), "total_cycles": jumlah},
+            "data_kurang": [],
         }
 
     hasil = evaluate([log_ke_episode(l) for l in logs], user_ke_profil(user, tz_offset_menit), now)
@@ -452,18 +526,20 @@ def analyze_cycle(
     current_status = "SUCI"
     current_event_id = None
     current_period_end = None
+    current_bersuci = None
 
-    for p in periods:
+    for p, seg in zip(periods, hasil.segmen):
         ps = parse_dt(p["start"])
         pe = parse_dt(p["end"])
         if ps <= saat <= pe:
             current_status = p["classification"]
             current_event_id = p.get("event_id")
             current_period_end = pe
+            current_bersuci = seg.bersuci.value
             break
 
     # Ibadah & instruksi
-    ibadah, instruksi = get_ibadah_instruksi(current_status, current_period_end, now)
+    ibadah, instruksi = get_ibadah_instruksi(current_status, current_period_end, now, current_bersuci)
 
     # Perkiraan dari log dibandingkan dengan jam sistem (bisa beda dari `now` di /simulate),
     # cadangan riwayat dibandingkan dengan `now`.
@@ -487,11 +563,31 @@ def analyze_cycle(
         "stats": {
             "avg_haid_days": round(avg_haid, 1),
             "total_cycles": jumlah,
-        }
+        },
+        "data_kurang": hasil.data_kurang,
     }
 
 
-def get_ibadah_instruksi(status_now: str, period_end: Optional[datetime], now: datetime):
+# Hari ragu (mungkin haid, mungkin suci) bagi yang lupa kebiasaannya: seperti suci dalam
+# ibadah, seperti haid dalam hal lain (Mughni 1/292).
+RAGU_DASAR = (
+    "Hari ragu: mungkin haid, mungkin suci, karena kebiasaan haid tidak diingat. Tetap wajib shalat "
+    "fardhu dan puasa Ramadhan, tetapi seperti orang haid: jauhi jima' dan bersenang-senang antara "
+    "pusar dan lutut, jangan menyentuh mushaf, membaca Al-Qur'an di luar shalat, atau berdiam di masjid."
+)
+RAGU_MANDI = (
+    " Mandi sebelum setiap shalat fardhu sesudah masuk waktunya, karena haid mungkin baru berhenti; "
+    "di waktu bersih di sela darah cukup mandi sekali saat bersih dimulai."
+)
+RAGU_WUDHU = " Cukup wudhu setiap masuk waktu shalat; bersihkan area dan pakai pembalut."
+MANDI_SEKALI = (
+    " Hari ini mandi sekali (haid mungkin baru berhenti), lalu wudhu setiap masuk waktu shalat "
+    "selama darah masih keluar."
+)
+
+
+def get_ibadah_instruksi(status_now: str, period_end: Optional[datetime], now: datetime,
+                         bersuci: Optional[str] = None):
     if status_now == "HAID":
         return (
             {"shalat": "haram", "puasa": "haram"},
@@ -502,10 +598,26 @@ def get_ibadah_instruksi(status_now: str, period_end: Optional[datetime], now: d
             {"shalat": "haram", "puasa": "haram"},
             "Sedang dalam masa nifas. Haram shalat & puasa hingga darah berhenti (maksimal 60 hari). Setelah suci, mandi wajib."
         )
+    if status_now == "RAGU":
+        return (
+            {"shalat": "wajib", "puasa": "wajib"},
+            RAGU_DASAR + (RAGU_MANDI if bersuci == "mandi" else RAGU_WUDHU) + MENUNGGU_USTADZAH,
+        )
     if status_now == "ISTIHADHOH":
+        if bersuci == "mandi":  # hari pertama yakin suci sesudah waktu yang mungkin haid
+            return (
+                {"shalat": "wajib", "puasa": "wajib"},
+                "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa." + MANDI_SEKALI + MENUNGGU_USTADZAH,
+            )
         return (
             {"shalat": "wajib", "puasa": "wajib"},
             "Darah istihadhoh (darah penyakit). Tetap wajib shalat & puasa. Wudhu setiap masuk waktu shalat, bersihkan area, dan pakai pembalut."
+        )
+    if bersuci == "mandi":
+        return (
+            {"shalat": "wajib", "puasa": "wajib"},
+            "Anda dalam keadaan suci. Wajib shalat & puasa. Hari ini mandi sekali karena haid mungkin "
+            "baru berhenti." + MENUNGGU_USTADZAH,
         )
     return (
         {"shalat": "wajib", "puasa": "wajib"},
@@ -581,6 +693,9 @@ async def update_profile(data: UserProfileUpdate, current=Depends(get_current_us
             {**current, "birth_date": baru.get("birth_date")}
         )
         
+    if "ingatan_adat" in update_data:  # utuh, sudah diperiksa; tidak dikirim = tidak diubah
+        update_data["ingatan_adat"] = data.ingatan_adat.model_dump(mode="json")
+
     if update_data:
         await db.execute(update(UserDB).where(UserDB.id == current["id"]).values(**update_data))
         await db.commit()
@@ -716,6 +831,8 @@ async def simulate(data: SimulationRequest):
         "kebiasaan_haid_hari": data.kebiasaan_haid_hari,
         "has_history": data.has_history,
         "previous_haid_periods": [],
+        "ingatan_adat": IngatanAdat.model_validate(
+            data.model_dump(include=set(IngatanAdat.model_fields))).model_dump(mode="json"),
     }
 
     now = datetime.now(timezone.utc)
@@ -763,6 +880,11 @@ async def simulate(data: SimulationRequest):
                 explanations.append(
                     "Dihukumi Haid karena total durasi darah mencapai batas minimal 24 jam dan seluruh rentangnya tidak melebihi batas maksimal haid 15 hari menurut Madzhab Syafi'i (termasuk kaidah Qaul Sahab bila ada jeda bersih di sela-sela darah)."
                 )
+            elif p_type == "ihtiyath_haid":
+                explanations.append(
+                    "Dihukumi Haid karena waktu ini masuk setiap kemungkinan letak haid menurut kebiasaan yang "
+                    "masih diingat (lama haid atau awalnya, serta panjang dan awal daurnya)." + MENUNGGU_USTADZAH
+                )
             elif p_type == "haid_aktif":
                 explanations.append(
                     "Darah yang masih berlangsung dan berada dalam rentang maksimal 15 hari dihukumi sebagai Haid aktif."
@@ -794,6 +916,12 @@ async def simulate(data: SimulationRequest):
                 explanations.append(
                     "Dihukumi Istihadhoh karena masa pendarahan melampaui batas maksimal (15 hari untuk haid / 60 hari untuk nifas)."
                 )
+            elif p_type == "ihtiyath_suci":
+                explanations.append(
+                    "Dihukumi Istihadhoh karena waktu ini di luar setiap kemungkinan letak haid menurut "
+                    "kebiasaan yang masih diingat: yakin suci, wudhu setiap shalat. Pada hari pertama yakin "
+                    "suci sesudah waktu yang mungkin haid, mandi sekali." + MENUNGGU_USTADZAH
+                )
             elif p_type == "nifas_lewat":
                 explanations.append(
                     "Dihukumi Istihadhoh karena darah setelah melahirkan melewati 60 hari: darah di luar masa nifas "
@@ -802,6 +930,15 @@ async def simulate(data: SimulationRequest):
                 )
             else:
                 explanations.append("Dihukumi Istihadhoh (darah penyakit). Tetap wajib menunaikan shalat dan puasa.")
+        elif p_class == "RAGU":
+            explanations.append(
+                "Hari ragu (mungkin haid, mungkin suci): darah lewat 15 hari, tidak bisa dibedakan "
+                "kuat-lemahnya, dan kebiasaan haid tidak diingat (seluruhnya atau sebagian). Ia berhati-hati "
+                "(ihtiyath): tetap shalat fardhu dan puasa Ramadhan seperti orang suci, tetapi seperti orang "
+                "haid dalam jima', menyentuh mushaf, membaca Al-Qur'an di luar shalat, dan berdiam di masjid. "
+                "Pada hari ragu yang haidnya mungkin baru berhenti, ia mandi sebelum setiap shalat fardhu; "
+                "selain itu cukup wudhu." + MENUNGGU_USTADZAH
+            )
         elif p_class == "NIFAS":
             if p_type == "nifas_tamyiz":
                 explanations.append(
@@ -834,6 +971,9 @@ HUKUM_HARI_TERAKHIR = {
     "ISTIHADHOH": "darah itu dihukumi istihadhoh (darah penyakit), sehingga saat itu tetap wajib shalat "
                   "dan puasa dengan berwudhu setiap masuk waktu shalat.",
     "SUCI": "Anda dihukumi suci, sehingga saat itu wajib shalat dan puasa.",
+    "RAGU": "hari itu hari ragu (mungkin haid, mungkin suci), sehingga saat itu tetap wajib shalat dan "
+            "puasa dengan berhati-hati, dan mandi sebelum setiap shalat fardhu bila haid mungkin baru berhenti."
+            + MENUNGGU_USTADZAH,
 }
 
 
@@ -852,10 +992,15 @@ def instruksi_lampau(status: str, periods: list[dict]) -> str:
         )]
     else:
         jenis = []
+    ragu = bool(periods) and any(
+        p["event_id"] == terakhir["event_id"] and p["classification"] == "RAGU" for p in periods)
     if jenis:
         nama = "/".join(j.lower() for j in jenis)
         teks += (f" Bila darah sudah berhenti dan Anda belum mandi sejak {nama}nya selesai, "
                  "wajib mandi wajib lalu kembali shalat dan puasa.")
+    elif ragu:  # haid mungkin berhenti bersama darah (Mughni 1/290-291)
+        teks += (" Bila darah sudah berhenti, mandi sekali karena haid mungkin baru berhenti, "
+                 "lalu shalat dan puasa." + MENUNGGU_USTADZAH)
     else:
         teks += " Bila darah sudah berhenti, tetap shalat dan puasa seperti biasa."
     return teks
@@ -1077,6 +1222,17 @@ async def init_db():
     async with engine.begin() as conn:
         # Untuk environment lokal/development, kita create tabel otomatis
         await conn.run_sync(Base.metadata.create_all)
+        # create_all tidak mengubah tabel yang sudah ada.
+        await conn.run_sync(tambah_kolom_baru)
+
+
+def tambah_kolom_baru(conn) -> None:
+    """Kolom yang ditambahkan sesudah tabel users dibuat; aman dijalankan berulang."""
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS ingatan_adat JSON"))
+        return
+    if "ingatan_adat" not in {c["name"] for c in inspect(conn).get_columns("users")}:
+        conn.execute(text("ALTER TABLE users ADD COLUMN ingatan_adat JSON"))
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

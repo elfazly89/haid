@@ -12,6 +12,7 @@ import { colors, statusLabel } from '../../src/theme';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import DrawerMenu from '../../src/DrawerMenu';
+import { FiqhDay, keteranganBersuci } from '../../src/fiqhTypes';
 
 type Analysis = {
   current_status: string;
@@ -20,7 +21,7 @@ type Analysis = {
   next_haid_estimate: string | null;
   stats: { avg_haid_days: number; total_cycles: number };
   periods: any[];
-  days: { date: string; status: string; bersuci: string; rule_id: string }[];
+  days: FiqhDay[];
 };
 
 export default function BerandaScreen() {
@@ -62,6 +63,7 @@ export default function BerandaScreen() {
   }
 
   const today = format(new Date(), "EEEE, d MMMM yyyy", { locale: localeId });
+  const hariIni = analysis?.days?.find((d) => d.date === format(new Date(), 'yyyy-MM-dd'));
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -150,6 +152,31 @@ export default function BerandaScreen() {
           </View>
         )}
 
+        {/* Hari ragu: mungkin haid, mungkin suci (lupa kebiasaan haid) */}
+        {analysis.current_status === 'RAGU' && (
+          <View style={[styles.infoBanner, { backgroundColor: colors.status.RAGU + '30' }]} testID="ragu-banner">
+            <Ionicons name="help-circle" size={20} color={colors.primaryDark} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.bannerTitle}>Hari ragu: tetap shalat & puasa</Text>
+              <Text style={styles.bannerText}>
+                Seperti orang haid: jauhi jima', jangan menyentuh mushaf, membaca Al-Qur'an di luar shalat, atau berdiam di masjid.
+              </Text>
+              {hariIni && <Text style={[styles.bannerText, { marginTop: 4 }]}>{keteranganBersuci(hariIni)}</Text>}
+            </View>
+          </View>
+        )}
+
+        {/* Mandi sekali di hari pertama yakin suci sesudah waktu yang mungkin haid */}
+        {analysis.current_status !== 'RAGU' && hariIni?.bersuci === 'mandi' && (
+          <View style={styles.infoBanner} testID="mandi-sekali-banner">
+            <Ionicons name="water" size={20} color={colors.primaryDark} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.bannerTitle}>Mandi sekali hari ini</Text>
+              <Text style={styles.bannerText}>{keteranganBersuci(hariIni)}</Text>
+            </View>
+          </View>
+        )}
+
         {/* Reminder shalat banner if SUCI */}
         {analysis.current_status === 'SUCI' && (
           <View style={[styles.infoBanner, { backgroundColor: '#E8F0EC' }]} testID="reminder-shalat-banner">
@@ -202,7 +229,7 @@ export default function BerandaScreen() {
               </View>
             </View>
             <Text style={styles.hijriDesc}>
-              Konversi tanggal lahir ke Hijriyah & validasi batas minimal 9 th - 16 hr.
+              Konversi tanggal lahir ke Hijriyah & validasi usia minimal haid (genap 9 th Hijriyah dikurangi 15 hr).
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#7B4D94" />

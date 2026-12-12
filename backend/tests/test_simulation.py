@@ -347,3 +347,227 @@ def test_catatan_darah_tolak_tahun_mustahil():
     for start in ("1899-12-31T00:00:00+00:00", "9999-12-31T00:00:00+00:00"):
         with pytest.raises(ValidationError):
             BloodLogCreate(start_time=start, color="black")
+
+
+# --- Ingatan adat (mustahadhah yang lupa kebiasaannya) ---
+
+DARAH_20_HARI = [{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-21T00:00:00+00:00"}]
+
+
+def test_simulate_lupa_semua_ragu_tetap_shalat():
+    d = _sim(DARAH_20_HARI, ingatan="lupa_semua")
+    assert d["current_status"] == "RAGU"
+    assert d["ibadah"] == {"shalat": "wajib", "puasa": "wajib"}
+    assert {x["status"] for x in d["days"]} == {"RAGU"}
+    assert {x["bersuci"] for x in d["days"]} == {"mandi"}
+    teks = d["instruksi"].lower()
+    assert "ragu" in teks and "mandi" in teks and "setiap shalat fardhu" in teks
+    assert any("ragu" in e.lower() for e in d["fiqh_explanations"])
+
+
+def test_simulate_ingat_semua_bawaan_tidak_ragu():
+    d = _sim(DARAH_20_HARI)
+    assert "RAGU" not in {x["status"] for x in d["days"]}
+
+
+def test_simulate_ingat_qadr_lengkap_ada_haid_yakin_dan_ragu():
+    # Haid 6 hari di hari 1-10 daur 30 hari yang mulai 1 Januari: hari ke-5 dan ke-6 haid yakin.
+    d = _sim([{"start_time": "2026-01-01T00:00:00+00:00", "end_time": "2026-01-25T00:00:00+00:00"}],
+             ingatan="ingat_qadr", daur_mulai="2026-01-01", daur_hari=30, qadr_hari=6, jendela=[1, 10])
+    status = {x["date"]: (x["status"], x["bersuci"]) for x in d["days"]}
+    assert status["2026-01-05"] == status["2026-01-06"] == ("HAID", "tidak_shalat")
+    assert status["2026-01-03"] == ("RAGU", "wudhu")
+    assert status["2026-01-08"] == ("RAGU", "mandi")
+    assert status["2026-01-11"] == ("ISTIHADHOH", "mandi")  # hari pertama yakin suci: mandi sekali
+    assert status["2026-01-12"] == ("ISTIHADHOH", "wudhu")
+    assert d["data_kurang"] == ["birth_date"]
+
+
+def test_simulate_ingat_qadr_tanpa_daur_dilaporkan_kurang():
+    d = _sim(DARAH_20_HARI, ingatan="ingat_qadr", qadr_hari=5)
+    assert d["current_status"] == "RAGU"
+    assert "daur" in d["data_kurang"]
+
+
+@pytest.mark.parametrize("isian", [
+    {"ingatan": "lupa"},
+    {"ingatan": 1},
+    {"ingatan": None},
+    {"daur_hari": 15},
+    {"daur_hari": 0},
+    {"daur_hari": 367},
+    {"daur_hari": "30"},
+    {"daur_hari": 30.5},
+    {"daur_hari": True},
+    {"qadr_hari": 0},
+    {"qadr_hari": 16},
+    {"hari_mulai": 0},
+    {"hari_mulai": 31, "daur_hari": 30},
+    {"jendela": [5, 3]},
+    {"jendela": [0, 3]},
+    {"jendela": [1]},
+    {"jendela": [1, 2, 3]},
+    {"jendela": "1-10"},
+    {"jendela": [1, 40], "daur_hari": 30},
+    {"jendela": [1, 4], "qadr_hari": 5},
+    {"qadr_hari": 15, "daur_hari": 29},
+    {"daur_mulai": "kemarin"},
+    {"daur_mulai": "2026-02-30"},
+    {"daur_mulai": "1800-01-01"},
+    {"daur_mulai": "2026-01-01T10:00:00"},
+    {"daur_mulai": 20260101},
+])
+def test_simulate_tolak_ingatan_tidak_sah(isian):
+    r = client.post("/api/simulate", json={"logs": DARAH_20_HARI, **isian})
+    assert r.status_code == 422, isian
+
+
+def test_simulate_terima_ingatan_batas():
+    for isian in ({"ingatan": "ingat_waktu", "daur_mulai": "2026-01-01", "daur_hari": 16, "hari_mulai": 16},
+                  {"ingatan": "ingat_qadr", "daur_mulai": "2026-01-01", "daur_hari": 30, "qadr_hari": 15,
+                   "jendela": [1, 15]}):
+        assert client.post("/api/simulate", json={"logs": DARAH_20_HARI, **isian}).status_code == 200, isian
+
+
+def test_get_ibadah_instruksi_ragu_bedakan_mandi_dan_wudhu():
+    from server import get_ibadah_instruksi
+    ibadah, mandi = get_ibadah_instruksi("RAGU", None, None, "mandi")
+    assert ibadah == {"shalat": "wajib", "puasa": "wajib"}
+    assert "setiap shalat fardhu" in mandi and "mandi" in mandi.lower()
+    _, wudhu = get_ibadah_instruksi("RAGU", None, None, "wudhu")
+    assert "wudhu" in wudhu.lower() and "mandi sebelum setiap" not in wudhu.lower()
+    _, sekali = get_ibadah_instruksi("ISTIHADHOH", None, None, "mandi")
+    assert "sekali" in sekali.lower()
+
+
+def test_instruksi_lampau_ragu():
+    from server import instruksi_lampau
+    teks = instruksi_lampau("RAGU", []).lower()
+    assert "ragu" in teks and "shalat" in teks
+
+
+# --- Profil: ingatan adat tersimpan ---
+
+def test_user_ke_profil_membaca_ingatan_tersimpan():
+    from datetime import date
+    from server import user_ke_profil
+    p = user_ke_profil({"ingatan_adat": {"ingatan": "ingat_qadr", "daur_mulai": "2026-01-01", "daur_hari": 30,
+                                          "qadr_hari": 5, "jendela": [1, 10], "hari_mulai": None}})
+    assert (p.ingatan, p.daur_mulai, p.daur_hari, p.qadr_hari, p.jendela) == (
+        "ingat_qadr", date(2026, 1, 1), 30, 5, (1, 10))
+
+
+@pytest.mark.parametrize("tersimpan", [None, {}, {"ingatan": "rusak"}, "bukan dict", {"daur_hari": "x"}])
+def test_user_ke_profil_ingatan_kosong_atau_rusak_jadi_bawaan(tersimpan):
+    from server import user_ke_profil, user_to_out
+    assert user_ke_profil({"ingatan_adat": tersimpan}).ingatan == "ingat_semua"
+    out = user_to_out({"id": "u", "email": "a@b.c", "full_name": "A", "created_at": "x", "ingatan_adat": tersimpan})
+    assert out.ingatan_adat.ingatan == "ingat_semua"
+
+
+class _DbProfil:
+    """Mencatat nilai UPDATE users dan mengembalikan baris pengguna sesudahnya."""
+
+    def __init__(self, user):
+        self.user = user
+        self.nilai = []
+
+    async def execute(self, stmt):
+        from sqlalchemy.sql.dml import Update
+        if isinstance(stmt, Update):
+            nilai = {c.key: v.value for c, v in stmt._values.items()}
+            self.nilai.append(nilai)
+            self.user.update(nilai)
+            return None
+        from types import SimpleNamespace
+        return _Hasil1(SimpleNamespace(**self.user))
+
+    async def commit(self):
+        pass
+
+
+class _Hasil1:
+    def __init__(self, row):
+        self.row = row
+
+    def scalars(self):
+        return self
+
+    def first(self):
+        return self.row
+
+
+def _ubah_profil(body, ingatan_adat):
+    from server import get_current_user, get_db
+    user = {"id": "u", "email": "a@b.c", "full_name": "A", "birth_date": None, "kebiasaan_haid_hari": 7,
+            "previous_haid_periods": [], "hashed_password": "x", "has_history": True, "created_at": "x",
+            "ingatan_adat": ingatan_adat}
+    db = _DbProfil(dict(user))
+
+    async def get():
+        yield db
+
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_db] = get
+    try:
+        r = client.put("/api/auth/profile", json=body)
+    finally:
+        app.dependency_overrides.clear()
+    return r, db
+
+
+def test_profil_tanpa_ingatan_tidak_menghapus_yang_tersimpan():
+    lama = {"ingatan": "lupa_semua", "daur_mulai": None, "daur_hari": None, "jendela": None,
+            "qadr_hari": None, "hari_mulai": None}
+    r, db = _ubah_profil({"full_name": "B"}, lama)
+    assert r.status_code == 200
+    assert all("ingatan_adat" not in n for n in db.nilai)
+    assert r.json()["ingatan_adat"]["ingatan"] == "lupa_semua"
+
+
+def test_profil_menyimpan_ingatan_sebagai_json():
+    isian = {"ingatan": "ingat_waktu", "daur_mulai": "2026-01-01", "daur_hari": 30, "hari_mulai": 3}
+    r, db = _ubah_profil({"ingatan_adat": isian}, None)
+    assert r.status_code == 200
+    tersimpan = db.nilai[-1]["ingatan_adat"]
+    assert tersimpan == {**isian, "jendela": None, "qadr_hari": None}
+    import json
+    json.dumps(tersimpan)  # bisa disimpan di kolom JSON
+    assert r.json()["ingatan_adat"] == tersimpan
+
+
+@pytest.mark.parametrize("isian", [{"ingatan": "lupa"}, {"ingatan": "ingat_qadr", "qadr_hari": 40},
+                                   {"ingatan": "ingat_waktu", "daur_mulai": "kemarin"}])
+def test_profil_tolak_ingatan_tidak_sah(isian):
+    r, db = _ubah_profil({"ingatan_adat": isian}, None)
+    assert r.status_code == 422
+    assert db.nilai == []
+
+
+# --- Kolom baru pada database lama ---
+
+def test_tambah_kolom_ingatan_pada_tabel_lama_sqlite():
+    from sqlalchemy import create_engine, inspect, text
+    from server import tambah_kolom_baru
+    eng = create_engine("sqlite://")
+    with eng.begin() as conn:
+        conn.execute(text("CREATE TABLE users (id VARCHAR PRIMARY KEY)"))
+        tambah_kolom_baru(conn)
+        tambah_kolom_baru(conn)  # kedua kalinya tidak gagal
+        assert "ingatan_adat" in {c["name"] for c in inspect(conn).get_columns("users")}
+
+
+def test_tambah_kolom_ingatan_postgresql_if_not_exists():
+    from types import SimpleNamespace
+    from server import tambah_kolom_baru
+    sql = []
+    conn = SimpleNamespace(dialect=SimpleNamespace(name="postgresql"), execute=lambda s: sql.append(str(s)))
+    tambah_kolom_baru(conn)
+    assert sql == ["ALTER TABLE users ADD COLUMN IF NOT EXISTS ingatan_adat JSON"]
+
+
+def test_simulate_kasus_lampau_ragu_sebut_mandi_sekali_saat_berhenti():
+    d = _sim(DARAH_20_HARI, ingatan="lupa_semua")
+    teks = d["instruksi"].lower()
+    assert "hari terakhir darah" in teks and "mandi sekali" in teks
+    assert "seperti biasa" not in teks
