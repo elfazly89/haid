@@ -10,6 +10,8 @@ import { api } from '../../src/api';
 import { colors, bloodColorLabel } from '../../src/theme';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import HeaderBack from '../../src/HeaderBack';
+import { MENUNGGU_USTADZAH } from '../../src/fiqhTypes';
 
 const BLOOD_COLORS = ['black', 'dark_red', 'brown', 'yellow', 'spotting'] as const;
 
@@ -81,12 +83,11 @@ export default function CatatScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HeaderBack title="Catat Darah" subtitle="Catat dengan jujur sesuai keadaan" />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
-        <Text style={styles.title}>Catat Darah</Text>
-        <Text style={styles.subtitle}>Catat dengan jujur sesuai keadaan</Text>
 
         {activeLog ? (
           <View style={styles.activeCard} testID="active-log-card">
@@ -149,7 +150,7 @@ export default function CatatScreen() {
             </View>
 
             <Text style={styles.hint}>
-              Hitam & Merah Tua = darah kuat • Coklat/Kuning/Flek = darah lemah
+              {"Kuat-lemah warna dibandingkan dalam satu siklus: Hitam > Merah Tua > Coklat > Kuning > Flek." + MENUNGGU_USTADZAH}
             </Text>
 
             <Text style={styles.section}>Catatan (opsional)</Text>

@@ -18,7 +18,7 @@ function RouterGate() {
       router.replace('/login');
     } else if (user && inAuthGroup) {
       router.replace('/(tabs)');
-    } else if (user && segments.length === 0) {
+    } else if (user && (segments as any).length === 0) {
       router.replace('/(tabs)');
     }
   }, [user, loading, segments]);
@@ -37,6 +37,8 @@ function RouterGate() {
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="simulasi" options={{ presentation: 'card' }} />
+      <Stack.Screen name="cek-usia" options={{ presentation: 'card' }} />
     </Stack>
   );
 }

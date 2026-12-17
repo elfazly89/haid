@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/theme';
+import HeaderBack from '../../src/HeaderBack';
 
 type Guide = {
   id: string;
@@ -19,7 +21,7 @@ const GUIDES: Guide[] = [
     content: [
       'Haid adalah darah yang keluar dari rahim wanita dalam kondisi sehat, bukan karena melahirkan atau sakit.',
       'Syarat sah haid:',
-      '• Usia minimal: ~8 tahun 8 bulan 23 hari masehi (9 tahun qamariyah).',
+      '• Usia minimal: genap 9 tahun Hijriyah dikurangi 15 hari (kurang dari 16 hari). (Teks menunggu persetujuan ustadz/ustadzah.)',
       '• Minimal keluar: 24 jam (sehari semalam) — boleh tidak terus-menerus.',
       '• Maksimal masa haid: 15 hari 15 malam.',
       'Selama haid: HARAM shalat, puasa, thawaf, menyentuh & membaca Al-Qur\'an, masuk masjid, dan bersetubuh.',
@@ -58,8 +60,12 @@ const GUIDES: Guide[] = [
       'Batasan nifas:',
       '• Minimal: 1 tetes (lakhdhah).',
       '• Kebiasaan umum: ~40 hari.',
-      '• Maksimal: 60 hari sejak rahim kosong.',
-      'Jika darah masih keluar setelah hari ke-60, maka mulai hari ke-61 dihukumi ISTIHADHOH (atau haid, tergantung kondisi).',
+      '• Maksimal: 60 hari sejak darah pertama keluar sesudah melahirkan.',
+      'Jika darah melewati 60 hari (menunggu persetujuan ustadz/ustadzah):',
+      '• Bila darah bisa dibedakan kuat-lemahnya dan darah kuat tidak lebih dari 60 hari: darah kuat = nifas, darah lemah sesudahnya istihadhoh.',
+      '• Bila tidak bisa dibedakan dan punya kebiasaan nifas: nifas dikembalikan ke lama nifas kelahiran sebelumnya.',
+      '• Bila tidak bisa dibedakan dan belum punya kebiasaan nifas: nifasnya hanya sesaat sejak darah pertama keluar.',
+      '• Darah di luar nifas itu istihadhoh, kecuali yang ditetapkan sebagai haid sesudah suci 15 hari.',
       'Selama nifas: hukum sama seperti haid (haram shalat, puasa, dll). Setelah berhenti: wajib mandi besar.',
     ],
   },
@@ -78,13 +84,14 @@ const GUIDES: Guide[] = [
   },
   {
     id: 'mumayyizah',
-    title: '4 Kategori Mustahadhah',
+    title: '7 Keadaan Mustahadhah',
     short: 'Klasifikasi wanita istihadhoh',
     content: [
-      'Jika darah melewati 15 hari, wanita digolongkan menjadi 4 kategori:',
+      'Jika darah melewati 15 hari, wanita digolongkan menjadi 7 keadaan:',
       '',
       '1. MUBTADA\'AH MUMAYYIZAH (haid pertama + bisa bedakan warna):',
-      '   Haid = durasi darah kuat (hitam/merah tua), syarat min 24 jam & max 15 hari.',
+      '   Haid = durasi darah yang lebih kuat, syarat min 24 jam & max 15 hari.',
+      '   Kuat-lemahnya relatif dalam satu siklus: hitam > merah tua > merah > coklat > kuning > keruh/flek. Merah tua dihukumi kuat bila sesudahnya coklat, tetapi lemah bila sebelumnya hitam. (Teks menunggu persetujuan ustadz/ustadzah.)',
       '',
       '2. MUBTADA\'AH GHAIRU MUMAYYIZAH (haid pertama + warna sama):',
       '   Haid = 1 hari 1 malam (24 jam pertama). Sisanya istihadhoh.',
@@ -94,6 +101,17 @@ const GUIDES: Guide[] = [
       '',
       '4. MU\'TADAH GHAIRU MUMAYYIZAH (ada riwayat + warna sama):',
       '   Haid = kebiasaan bulan sebelumnya. Sisanya istihadhoh.',
+      '',
+      '5. MUTAHAYYIRAH (ada riwayat + warna sama + lupa lama dan waktu kebiasaan):',
+      '   Setiap hari adalah hari RAGU (mungkin haid, mungkin suci). Tetap shalat fardhu & puasa Ramadhan, tetapi seperti orang haid dalam jima\', menyentuh mushaf, membaca Al-Qur\'an di luar shalat, dan berdiam di masjid. Mandi sebelum setiap shalat fardhu.',
+      '',
+      '6. INGAT LAMANYA, LUPA WAKTUNYA (tahu panjang & awal daur):',
+      '   Hari yang pasti masuk haid = haid; hari yang pasti di luar = suci (istihadhoh); selainnya hari RAGU. Di hari ragu yang haidnya mungkin baru berhenti: mandi sebelum setiap shalat fardhu; selain itu wudhu. Hari pertama yang yakin suci sesudahnya: mandi sekali.',
+      '',
+      '7. INGAT WAKTU MULAINYA, LUPA LAMANYA (tahu panjang & awal daur):',
+      '   Sehari semalam sejak awal itu haid yakin; sesudahnya sampai hari ke-15 sejak awal itu hari RAGU (mandi sebelum setiap shalat fardhu); selebihnya suci, dengan mandi sekali di hari pertamanya.',
+      '',
+      'Isi kebiasaan yang Anda ingat di Profil ("Apakah Anda ingat kebiasaan haid Anda?"). Keadaan 5-7 menunggu persetujuan ustadz/ustadzah.',
       '',
       'Aplikasi ini secara otomatis menentukan kategori berdasarkan data Anda.',
     ],
@@ -132,7 +150,7 @@ const GUIDES: Guide[] = [
     title: 'Flek (Kudrah & Shufrah)',
     short: 'Bercak coklat & kuning',
     content: [
-      'Kudrah = flek coklat. Shufrah = flek kuning. Keduanya termasuk warna lemah.',
+      'Kudrah = flek coklat. Shufrah = flek kuning. Keduanya lebih lemah daripada hitam dan merah (kuat-lemah warna selalu dibandingkan dalam satu siklus). (Teks menunggu persetujuan ustadz/ustadzah.)',
       'Hukum flek:',
       '• Jika flek keluar dalam rentang 15 hari sejak darah kuat pertama: DIHITUNG HAID.',
       '• Jika flek keluar di masa suci & belum genap 24 jam: ISTIHADHOH (tetap shalat, cukup wudhu).',
@@ -143,15 +161,32 @@ const GUIDES: Guide[] = [
 ];
 
 export default function PanduanScreen() {
+  const router = useRouter();
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <HeaderBack title="Panduan Fikih" subtitle="Ringkasan kaidah Madzhab Syafi'i" />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Panduan Fikih</Text>
-        <Text style={styles.subtitle}>
-          Ringkasan kaidah Madzhab Syafi'i tentang darah wanita
-        </Text>
+
+        {/* Simulasi Card */}
+        <TouchableOpacity
+          testID="simulasi-panduan-button"
+          style={styles.simulasiCard}
+          onPress={() => router.push('/simulasi')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.simulasiIconCircle}>
+            <Ionicons name="calculator-outline" size={24} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.simulasiTitle}>Simulasi Kasus Fikih</Text>
+            <Text style={styles.simulasiDesc}>
+              Praktikkan dan uji kasus haid, suci, atau istihadhoh dengan kalender geser interaktif.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+        </TouchableOpacity>
 
         {GUIDES.map((g) => {
           const isOpen = expanded === g.id;
@@ -219,4 +254,39 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight + '40', padding: 14, borderRadius: 16, marginTop: 20,
   },
   disclaimerText: { flex: 1, fontSize: 12, color: colors.text, lineHeight: 18 },
+
+  simulasiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1.5,
+    borderColor: colors.primaryLight,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.8,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  simulasiIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primaryLight + '50',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  simulasiTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  simulasiDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 16,
+  },
 });
