@@ -34,6 +34,7 @@ from stats import perkiraan_haid_berikutnya, rata_lama_haid, ringkas_siklus
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.pool import NullPool
 from sqlalchemy import Column, String, Integer, Boolean, JSON, ForeignKey, select, update, delete, inspect, text
 
 ROOT_DIR = Path(__file__).parent
@@ -41,7 +42,9 @@ load_dotenv(ROOT_DIR / '.env')
 
 # PostgreSQL
 DATABASE_URL = os.environ.get('DATABASE_URL', "postgresql+asyncpg://postgres:postgres@localhost:5432/muslimah_cycle_db")
-engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
+# Vercel menjalankan backend sebagai fungsi serverless: koneksi tidak boleh disimpan antar request.
+opsi_pool = {"poolclass": NullPool} if os.environ.get("VERCEL") else {"pool_pre_ping": True}
+engine = create_async_engine(DATABASE_URL, echo=False, **opsi_pool)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 Base = declarative_base()
 
