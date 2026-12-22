@@ -3,7 +3,7 @@ import uuid
 import pytest
 import requests
 
-BASE_URL = "https://muslimah-cycle.preview.emergentagent.com"
+BASE_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 
 
 @pytest.fixture(scope="session")

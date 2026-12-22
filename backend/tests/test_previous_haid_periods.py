@@ -11,9 +11,10 @@ Tests for new feature: previous_haid_periods (riwayat haid sebelumnya)
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import os
 import requests
 
-BASE_URL = "https://muslimah-cycle.preview.emergentagent.com"
+BASE_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 API = BASE_URL + "/api"
 
 
